@@ -22,7 +22,7 @@ export const emptyTenderDraft: TenderDraftValues = {
   name: "",
   customerReference: "",
   displayTimeZone: "",
-  currency: "",
+  currency: "" as TenderDraftValues["currency"],
   deliveryType: null,
   roundNumber: 1,
   deadlineUtc: null,
