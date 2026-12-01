@@ -59,6 +59,17 @@ describe("tender workflow", () => {
     });
   });
 
+  it("persists the selected delivery type", async () => {
+    const { tenders } = setup();
+    const saved = await tenders.create(staff, {
+      ...input,
+      deliveryType: "express",
+    });
+    expect((await tenders.get(staff, saved.tender.id)).tender.deliveryType).toBe(
+      "express",
+    );
+  });
+
   it("rejects a stale draft save without overwriting the newer revision", async () => {
     const { tenders } = setup();
     const first = await tenders.create(staff, input);

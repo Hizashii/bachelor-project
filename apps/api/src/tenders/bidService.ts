@@ -183,7 +183,10 @@ export class BidService {
   private async compareUsing(
     context: AccessContext,
     tenderId: string,
-    calculate: (template: PriceTemplate) => PriceTemplateCalculation,
+    calculate: (
+      template: PriceTemplate,
+      deliveryType: "express" | "economy" | null | undefined,
+    ) => PriceTemplateCalculation,
   ): Promise<TenderComparison> {
     const savedTender = await this.deps.tenders.get(context, tenderId);
     if (savedTender.tender.status === "open") {
@@ -191,7 +194,11 @@ export class BidService {
     }
     const bids = await this.listSubmitted(context, tenderId);
     const candidates = bids.map((bid) =>
-      compareBid(bid, calculate, savedTender.tender.currency),
+      compareBid(
+        bid,
+        (template) => calculate(template, savedTender.tender.deliveryType),
+        savedTender.tender.currency,
+      ),
     );
     candidates.sort(compareCandidates);
     return { tenderId, currency: savedTender.tender.currency, candidates };

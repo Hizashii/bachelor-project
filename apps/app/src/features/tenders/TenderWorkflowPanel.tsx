@@ -240,7 +240,11 @@ function StaffWorkflowPanel({
         {message ? <p role="status">{message}</p> : null}
       </section>
       {record.tender.status === "open" || record.tender.status === "closed" ? (
-        <ShipmentBasisPanel locale={locale} tenderId={record.tender.id} />
+        <ShipmentBasisPanel
+          locale={locale}
+          tenderId={record.tender.id}
+          role={role}
+        />
       ) : null}
       {record.tender.status === "open" || record.tender.status === "closed" ? (
         <BidStatusPanel

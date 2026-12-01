@@ -15,6 +15,11 @@ const staff: AccessContext = {
   organisationId: "slinkert-aaroe",
   role: "consultant",
 };
+const master: AccessContext = {
+  ...staff,
+  userId: "66666666-6666-4666-8666-666666666666",
+  role: "master",
+};
 const carrier: AccessContext = {
   userId: "22222222-2222-4222-8222-222222222222",
   organisationId: "33333333-3333-4333-8333-333333333333",
@@ -49,7 +54,7 @@ describe("shipment basis", () => {
       },
     ];
     const first = await basis.save(
-      staff,
+      master,
       tenderId,
       [
         { countryCode: "DE", rows },
@@ -86,7 +91,7 @@ describe("shipment basis", () => {
       },
     ];
     await basis.save(
-      staff,
+      master,
       tenderId,
       [
         {
@@ -107,6 +112,57 @@ describe("shipment basis", () => {
     expect((await basis.get(staff, tenderId))?.rawShipments).toEqual(
       rawShipments,
     );
+  });
+
+  it("prevents normal staff from changing the Economy percentage", async () => {
+    const { basis, tenderId } = await setup();
+    const rawShipments = [
+      {
+        id: "DE:raw-1",
+        countryCode: "DE",
+        label: "0-1 kg",
+        numberOfShipments: 7,
+        economyShareBasisPoints: 2_500,
+      },
+    ];
+    const first = await basis.save(
+      master,
+      tenderId,
+      [
+        {
+          countryCode: "DE",
+          rows: [
+            {
+              label: "0-1 kg",
+              numberOfShipments: 7,
+              economyShareBasisPoints: 2_500,
+            },
+          ],
+        },
+      ],
+      0,
+      rawShipments,
+    );
+    await expect(
+      basis.save(
+        staff,
+        tenderId,
+        [
+          {
+            countryCode: "DE",
+            rows: [
+              {
+                label: "0-1 kg",
+                numberOfShipments: 8,
+                economyShareBasisPoints: 2_501,
+              },
+            ],
+          },
+        ],
+        first.revision,
+        [{ ...rawShipments[0]!, numberOfShipments: 8, economyShareBasisPoints: 2_501 }],
+      ),
+    ).rejects.toThrow(/Only a master account/);
   });
 
   it("is not visible to carriers", async () => {

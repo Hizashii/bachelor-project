@@ -1,3 +1,4 @@
+import type { DeliveryType } from "@freight-desk/shared";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
@@ -197,6 +198,24 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               </span>
             ) : null}
           </Field>
+          <Field label={copy.deliveryType} htmlFor="tender-delivery-type">
+            <select
+              id="tender-delivery-type"
+              value={values.deliveryType ?? ""}
+              onChange={(event) =>
+                update(
+                  "deliveryType",
+                  event.target.value === ""
+                    ? null
+                    : (event.target.value as DeliveryType),
+                )
+              }
+            >
+              <option value="">{copy.chooseDeliveryType}</option>
+              <option value="economy">{copy.economy}</option>
+              <option value="express">{copy.express}</option>
+            </select>
+          </Field>
           <Field
             label={`${copy.deadline} (${copy.optional})`}
             htmlFor="tender-deadline"
@@ -310,6 +329,7 @@ async function loadTender(
       customerReference: result.tender.customerReference,
       displayTimeZone: result.tender.displayTimeZone,
       currency: result.tender.currency,
+      deliveryType: result.tender.deliveryType ?? null,
       deadlineUtc: result.tender.deadlineUtc,
       shipmentBasis: result.tender.shipmentBasis,
     });

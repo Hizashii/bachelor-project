@@ -2,6 +2,7 @@
 // This file does not read Excel files; the API maps workbook cells into this model.
 
 import { z } from "zod";
+import { deliveryTypeSchema } from "./schemas/business-primitives.ts";
 
 const COUNTRY_CODE = /^[A-Z]{2}$/;
 const MAX_BASIS_POINTS = 10_000;
@@ -78,6 +79,7 @@ export const priceTemplateShipmentSchema = z
 
 export type PriceTemplate = z.infer<typeof priceTemplateSchema>;
 export type PriceTemplateBand = z.infer<typeof priceTemplateBandSchema>;
+type DeliveryType = z.infer<typeof deliveryTypeSchema>;
 
 export type PriceTemplateShipment = {
   countryCode: string;
@@ -105,8 +107,11 @@ export class PriceTemplateCalculationError extends Error {}
 export function calculatePriceTemplate(
   template: PriceTemplate,
   shipments: readonly PriceTemplateShipment[],
+  deliveryType: DeliveryType | null | undefined = null,
 ): PriceTemplateCalculation {
-  const lines = shipments.map((shipment) => calculateLine(template, shipment));
+  const lines = shipments.map((shipment) =>
+    calculateLine(template, shipment, deliveryType),
+  );
   return {
     currency: template.currency,
     totalMinor: lines.reduce((total, line) => total + line.totalMinor, 0),
@@ -126,10 +131,11 @@ export type BandVolume = {
 export function calculateBandVolumes(
   template: PriceTemplate,
   volumes: readonly BandVolume[],
+  deliveryType: DeliveryType | null | undefined = null,
 ): PriceTemplateCalculation {
   const lines = volumes
     .filter((volume) => volume.numberOfShipments > 0)
-    .map((volume) => calculateVolume(template, volume));
+    .map((volume) => calculateVolume(template, volume, deliveryType));
   return {
     currency: template.currency,
     totalMinor: lines.reduce((total, line) => total + line.totalMinor, 0),
@@ -140,6 +146,7 @@ export function calculateBandVolumes(
 function calculateVolume(
   template: PriceTemplate,
   volume: BandVolume,
+  deliveryType: DeliveryType | null | undefined,
 ): PriceTemplateLine {
   const country = template.countries.find(
     (item) => item.countryCode === volume.countryCode,
@@ -162,12 +169,14 @@ function calculateVolume(
     volume.countryCode,
     volume.numberOfShipments,
     volume.economyShareBasisPoints,
+    deliveryType,
   );
 }
 
 function calculateLine(
   template: PriceTemplate,
   shipment: PriceTemplateShipment,
+  deliveryType: DeliveryType | null | undefined,
 ): PriceTemplateLine {
   validateShipment(shipment);
   const country = template.countries.find(
@@ -185,6 +194,7 @@ function calculateLine(
     shipment.countryCode,
     shipment.numberOfShipments,
     shipment.economyShareBasisPoints,
+    deliveryType,
   );
 }
 
@@ -193,11 +203,16 @@ function priceBand(
   countryCode: string,
   numberOfShipments: number,
   economyShareBasisPoints: number,
+  deliveryType: DeliveryType | null | undefined,
 ): PriceTemplateLine {
   const weightedMinor =
-    BigInt(band.economyMinor) * BigInt(economyShareBasisPoints) +
-    BigInt(band.expressMinor) *
-      BigInt(MAX_BASIS_POINTS - economyShareBasisPoints);
+    deliveryType === "economy"
+      ? BigInt(band.economyMinor) * BigInt(MAX_BASIS_POINTS)
+      : deliveryType === "express"
+        ? BigInt(band.expressMinor) * BigInt(MAX_BASIS_POINTS)
+        : BigInt(band.economyMinor) * BigInt(economyShareBasisPoints) +
+          BigInt(band.expressMinor) *
+            BigInt(MAX_BASIS_POINTS - economyShareBasisPoints);
   const perShipmentMinor = divideRound(weightedMinor, BigInt(MAX_BASIS_POINTS));
   return {
     countryCode,

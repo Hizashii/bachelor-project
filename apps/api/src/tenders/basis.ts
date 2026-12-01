@@ -100,6 +100,46 @@ export class ShipmentBasisService {
     rawShipments: RawShipmentRow[] = [],
   ): Promise<ShipmentBasis> {
     const current = await this.get(context, tenderId);
+    if (context.role !== "master" && current) {
+      const currentShares = new Map(
+        current.rawShipments.map((row) => [row.id, row.economyShareBasisPoints]),
+      );
+      const currentGroupedShares = new Map(
+        current.countries.flatMap((country) =>
+          country.rows.map((row) => [
+            `${country.countryCode}:${row.label}`,
+            row.economyShareBasisPoints,
+          ] as const),
+        ),
+      );
+      for (const row of rawShipments) {
+        const previous =
+          currentShares.get(row.id) ??
+          currentGroupedShares.get(`${row.countryCode}:${row.label}`);
+        if (previous === undefined || previous !== row.economyShareBasisPoints) {
+          throw new BasisAccessError(
+            "Only a master account can change the Economy percentage.",
+          );
+        }
+      }
+      for (const country of countries) {
+        for (const row of country.rows) {
+          const previous = currentGroupedShares.get(
+            `${country.countryCode}:${row.label}`,
+          );
+          if (previous === undefined || previous !== row.economyShareBasisPoints) {
+            throw new BasisAccessError(
+              "Only a master account can change the Economy percentage.",
+            );
+          }
+        }
+      }
+    }
+    if (context.role !== "master" && !current) {
+      throw new BasisAccessError(
+        "A master account must set the Economy percentage before other staff can edit shipments.",
+      );
+    }
     if ((current?.revision ?? 0) !== expectedRevision) {
       throw new StorageError("conflict", "Reload before saving again.");
     }
