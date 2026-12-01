@@ -4,6 +4,7 @@
 import { verifiedTemplateView } from "@freight-desk/shared";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "../../api/client";
+import type { UserRole } from "../../auth/auth";
 import type { Locale } from "../../i18n";
 import { getCopy } from "../../i18n";
 
@@ -141,9 +142,11 @@ function hasInvalidRawValue(row: RawRowState): boolean {
 export function ShipmentBasisPanel({
   locale,
   tenderId,
+  role,
 }: {
   locale: Locale;
   tenderId: string;
+  role: UserRole;
 }) {
   const copy = getCopy(locale);
   const [grid, setGrid] = useState<Grid>({});
@@ -280,6 +283,7 @@ export function ShipmentBasisPanel({
       aria-labelledby="basis-title"
     >
       <h2 id="basis-title">{copy.basisTitle}</h2>
+      {role === "master" ? null : <p className="inline-note">{copy.economyShareLocked}</p>}
       <p>
         {filled.length} {copy.basisCountries}
       </p>
@@ -310,6 +314,7 @@ export function ShipmentBasisPanel({
       </div>
       <BasisTable
         disabled={!loaded}
+        economyEditable={role === "master"}
         copy={copy}
         country={country}
         rows={grid[country] ?? {}}
@@ -317,6 +322,7 @@ export function ShipmentBasisPanel({
       />
       <RawShipmentTable
         disabled={!loaded}
+        economyEditable={role === "master"}
         copy={copy}
         rows={rawRows.filter((row) => row.countryCode === country)}
         onEdit={editRaw}
@@ -337,12 +343,14 @@ export function ShipmentBasisPanel({
 
 function RawShipmentTable({
   disabled,
+  economyEditable,
   copy,
   rows,
   onEdit,
   onAdd,
 }: {
   disabled: boolean;
+  economyEditable: boolean;
   copy: ReturnType<typeof getCopy>;
   rows: RawRowState[];
   onEdit: (id: string, key: RawEditKey, value: string) => void;
@@ -410,7 +418,7 @@ function RawShipmentTable({
                 <td>
                   <input
                     aria-label={`${row.label} ${copy.basisRawEconomyShare}`}
-                    disabled={disabled}
+                    disabled={disabled || !economyEditable}
                     inputMode="decimal"
                     value={row.percent}
                     onChange={(event) =>
@@ -429,12 +437,14 @@ function RawShipmentTable({
 
 function BasisTable({
   disabled,
+  economyEditable,
   copy,
   country,
   rows,
   onEdit,
 }: {
   disabled: boolean;
+  economyEditable: boolean;
   copy: ReturnType<typeof getCopy>;
   country: string;
   rows: Record<string, RowState>;
@@ -467,7 +477,7 @@ function BasisTable({
             <td>
               <input
                 aria-label={`${country} ${label} ${copy.economyShare}`}
-                disabled={disabled}
+                disabled={disabled || !economyEditable}
                 inputMode="decimal"
                 value={rows[label]?.percent ?? DEFAULT_PERCENT}
                 onChange={(event) =>

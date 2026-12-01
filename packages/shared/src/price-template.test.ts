@@ -83,6 +83,21 @@ describe("express price template calculation", () => {
     expect(result.lines[0]).toMatchObject({ bandLabel: "1-5 kg" });
   });
 
+  it("prices Economy and Express as separate delivery choices", () => {
+    const shipment = {
+      countryCode: "DE",
+      weightKg: 2,
+      numberOfShipments: 3,
+      economyShareBasisPoints: 4_000,
+    };
+    expect(calculatePriceTemplate(template, [shipment], "economy").totalMinor).toBe(
+      9_000,
+    );
+    expect(calculatePriceTemplate(template, [shipment], "express").totalMinor).toBe(
+      15_000,
+    );
+  });
+
   it("keeps one kilogram in the first band and moves above it to the next", () => {
     const result = calculatePriceTemplate(template, [
       {

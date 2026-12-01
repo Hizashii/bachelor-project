@@ -5,6 +5,7 @@ import { priceTemplateSchema } from "../price-template.ts";
 import {
   basisPointsSchema,
   currencyCodeSchema,
+  deliveryTypeSchema,
   entityIdSchema,
   evaluationSchema,
   excelTemplateSchema,
@@ -108,6 +109,7 @@ export const tenderSchema = z
     status: tenderStatusSchema,
     ownerUserId: entityIdSchema,
     deadlineUtc: utcDateTimeSchema.nullable(),
+    deliveryType: deliveryTypeSchema.nullable().optional(),
     displayTimeZone: timeZoneSchema,
     currency: tenderCurrencySchema,
     vatTreatment: vatTreatmentSchema.nullable(),
@@ -135,6 +137,7 @@ export const tenderDraftInputSchema = z
     customerReference: z.string().trim().min(1).max(200),
     displayTimeZone: timeZoneSchema,
     currency: tenderCurrencySchema,
+    deliveryType: deliveryTypeSchema.nullable().optional(),
     deadlineUtc: utcDateTimeSchema.nullable().optional(),
     vatTreatment: vatTreatmentSchema.nullable().optional(),
     vatRateBasisPoints: basisPointsSchema.nullable().optional(),

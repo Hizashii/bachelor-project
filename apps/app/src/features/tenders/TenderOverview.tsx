@@ -126,6 +126,16 @@ export function TenderOverview({
         <Fact label={copy.displayTimeZone} value={tender.displayTimeZone} />
         <Fact label={copy.currency} value={tender.currency} />
         <Fact
+          label={copy.deliveryType}
+          value={
+            tender.deliveryType === "economy"
+              ? copy.economy
+              : tender.deliveryType === "express"
+                ? copy.express
+                : copy.deliveryTypeWeighted
+          }
+        />
+        <Fact
           label={copy.deadline}
           value={
             tender.deadlineUtc

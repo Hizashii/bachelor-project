@@ -6,6 +6,7 @@ import type {
   bidVersionSchema,
   carrierCompanySchema,
   deliveryTimeSchema,
+  deliveryTypeSchema,
   evaluationSchema,
   excelTemplateSchema,
   invitationSchema,
@@ -39,6 +40,7 @@ export type VatTreatment = z.infer<typeof vatTreatmentSchema>;
 export type TemplateKind = z.infer<typeof templateKindSchema>;
 export type Money = z.infer<typeof moneySchema>;
 export type DeliveryTime = z.infer<typeof deliveryTimeSchema>;
+export type DeliveryType = z.infer<typeof deliveryTypeSchema>;
 export type Quantity = z.infer<typeof quantitySchema>;
 export type PostcodeRange = z.infer<typeof postcodeRangeSchema>;
 export type PostcodeZone = z.infer<typeof postcodeZoneSchema>;
