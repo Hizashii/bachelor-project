@@ -16,6 +16,7 @@
     "start": "node scripts/dev.mjs",
     "check": "biome check . && tsc -b",
     "secrets": "node scripts/run-gitleaks.mjs",
+    "secrets:scan": "node scripts/run-gitleaks.mjs git . --redact -c gitleaks.toml --no-banner",
     "test": "vitest run",
     "test:e2e": "node scripts/run-e2e.mjs",
     "build": "npm run build --workspaces --if-present",
