@@ -38,6 +38,7 @@ import {
 import {
   BasisAccessError,
   basisCountrySchema,
+  rawShipmentRowSchema,
   type ShipmentBasisService,
 } from "../tenders/basis.ts";
 import { parseBasisWorkbook } from "../tenders/basisWorkbook.ts";
@@ -632,11 +633,20 @@ function registerTariffRoutes(
 const basisBody = z
   .object({
     countries: z.array(basisCountrySchema).max(60),
+    rawShipments: z.array(rawShipmentRowSchema).max(100_000).optional(),
     revision: z.number().int().min(0),
   })
   .strict();
 
 function basisVolumes(basis: Awaited<ReturnType<ShipmentBasisService["get"]>>) {
+  if (basis?.rawShipments.length) {
+    return basis.rawShipments.map((row) => ({
+      countryCode: row.countryCode,
+      bandLabel: row.label,
+      numberOfShipments: row.numberOfShipments,
+      economyShareBasisPoints: row.economyShareBasisPoints,
+    }));
+  }
   return (basis?.countries ?? []).flatMap((country) =>
     country.rows.map((row) => ({
       countryCode: country.countryCode,
@@ -667,6 +677,7 @@ function registerBasisRoutes(
         idParams.parse(request.params).id,
         body.countries,
         body.revision,
+        body.rawShipments,
       );
     }),
   );

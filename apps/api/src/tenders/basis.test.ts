@@ -74,6 +74,41 @@ describe("shipment basis", () => {
     expect((await basis.get(staff, tenderId))?.revision).toBe(second.revision);
   });
 
+  it("persists editable raw shipment rows with the tender revision", async () => {
+    const { basis, tenderId } = await setup();
+    const rawShipments = [
+      {
+        id: "DE:raw-1",
+        countryCode: "DE",
+        label: "0-1 kg",
+        numberOfShipments: 7,
+        economyShareBasisPoints: 2_500,
+      },
+    ];
+    await basis.save(
+      staff,
+      tenderId,
+      [
+        {
+          countryCode: "DE",
+          rows: [
+            {
+              label: "0-1 kg",
+              numberOfShipments: 7,
+              economyShareBasisPoints: 2_500,
+            },
+          ],
+        },
+      ],
+      0,
+      rawShipments,
+    );
+
+    expect((await basis.get(staff, tenderId))?.rawShipments).toEqual(
+      rawShipments,
+    );
+  });
+
   it("is not visible to carriers", async () => {
     const { basis, tenderId } = await setup();
     await expect(basis.get(carrier, tenderId)).rejects.toBeInstanceOf(
