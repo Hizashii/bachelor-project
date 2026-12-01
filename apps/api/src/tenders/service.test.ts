@@ -27,7 +27,7 @@ const input = {
   name: "Northern lanes",
   customerReference: "CUST-001",
   displayTimeZone: "Europe/Copenhagen",
-  currency: "DKK",
+  currency: "DKK" as const,
 };
 
 function setup() {

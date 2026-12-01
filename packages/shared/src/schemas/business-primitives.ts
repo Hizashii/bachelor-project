@@ -5,6 +5,7 @@ import { z } from "zod";
 export const entityIdSchema = z.string().uuid();
 export const utcDateTimeSchema = z.string().datetime({ offset: true });
 export const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/);
+export const tenderCurrencySchema = z.enum(["EUR", "USD", "DKK"]);
 export const shipmentBasisSchema = z.enum(["LDM", "CBM", "pallet"]);
 export const timeZoneSchema = z
   .string()

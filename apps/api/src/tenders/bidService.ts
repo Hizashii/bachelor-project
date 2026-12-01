@@ -70,10 +70,12 @@ export class BidService {
   ): Promise<BidVersion> {
     // Check who is asking and whether bidding is open before reading the upload.
     this.allowBid(context);
-    assertOpen((await this.deps.tenders.get(context, tenderId)).tender);
+    const savedTender = await this.deps.tenders.get(context, tenderId);
+    assertOpen(savedTender.tender);
     const template = await parsePriceTemplateWorkbook(
       workbook,
       context.organisationId,
+      savedTender.tender.currency,
     );
     return this.submitTemplate(context, tenderId, template);
   }
@@ -86,11 +88,15 @@ export class BidService {
     this.allowBid(context);
     const savedTender = await this.deps.tenders.get(context, tenderId);
     assertOpen(savedTender.tender);
+    const tenderTemplate = {
+      ...template,
+      currency: savedTender.tender.currency,
+    };
     const latest = await this.latestForCarrier(context, tenderId);
     const bid = buildBid(
       context,
       savedTender,
-      template,
+      tenderTemplate,
       latest[0]?.bid ?? null,
     );
     await this.deps.documents.putJson(
