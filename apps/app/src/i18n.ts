@@ -428,6 +428,12 @@ const localeCopy = {
     addBracket: "Tilføj interval",
     removeRow: "Fjern",
     ratesMissing: "Der mangler priser i skemaet.",
+    bandRangeError:
+      "Kilo-intervaller overlapper eller har et hul. Den næste grænse skal være lig med den forrige.",
+    bandOrderError:
+      "Kilo-intervaller skal stige, og det første interval skal starte ved nul.",
+    bandEndError: "Kun det sidste kilo-interval må være uden øvre grænse.",
+    bandMissingError: "Tilføj mindst ét kilo-interval.",
     otherTerms: "Tillæg og minimum",
     fuelSurcharge: "Brændstoftillæg (%)",
     minimumCharge: "Mindstepris (DKK)",
@@ -905,6 +911,12 @@ const localeCopy = {
     addBracket: "Add band",
     removeRow: "Remove",
     ratesMissing: "Some prices are missing in the table.",
+    bandRangeError:
+      "Kilo bands overlap or have a gap. Each next limit must equal the previous limit.",
+    bandOrderError:
+      "Kilo bands must increase, and the first band must start at zero.",
+    bandEndError: "Only the last kilo band may be open-ended.",
+    bandMissingError: "Add at least one kilo band.",
     otherTerms: "Surcharges and minimum",
     fuelSurcharge: "Fuel surcharge (%)",
     minimumCharge: "Minimum charge (DKK)",
