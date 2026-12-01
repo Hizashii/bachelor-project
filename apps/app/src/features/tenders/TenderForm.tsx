@@ -155,7 +155,12 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               aria-describedby={
                 fieldErrors.currency ? "tender-currency-error" : undefined
               }
-              onChange={(event) => update("currency", event.target.value)}
+              onChange={(event) =>
+                update(
+                  "currency",
+                  event.target.value as TenderDraftValues["currency"],
+                )
+              }
             >
               <option value="">{copy.chooseCurrency}</option>
               {["EUR", "USD", "DKK"].map((currency) => (
@@ -183,7 +188,9 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               onChange={(event) =>
                 update(
                   "shipmentBasis",
-                  event.target.value === "" ? null : event.target.value,
+                  event.target.value === ""
+                    ? null
+                    : (event.target.value as TenderDraftValues["shipmentBasis"]),
                 )
               }
             >
@@ -306,7 +313,9 @@ function validate(values: TenderDraftValues, locale: Locale): FieldErrors {
       : {
           currency: locale === "da" ? "Vælg en valuta." : "Choose a currency.",
         }),
-    ...(Number.isInteger(values.roundNumber) && values.roundNumber > 0
+    ...(Number.isInteger(values.roundNumber) &&
+    values.roundNumber !== undefined &&
+    values.roundNumber > 0
       ? {}
       : {
           roundNumber:
