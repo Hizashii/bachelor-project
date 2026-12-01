@@ -370,7 +370,10 @@ function TenderTemplateEditor({
       <div className="tender-editor-footer">
         <div className="tender-editor-notices" aria-live="polite">
           {notice ? (
-            <span className={`tender-notice ${notice.kind}`}>
+            <span
+              className={`tender-notice ${notice.kind}`}
+              role={notice.kind === "error" ? "alert" : undefined}
+            >
               {notice.text}
             </span>
           ) : null}

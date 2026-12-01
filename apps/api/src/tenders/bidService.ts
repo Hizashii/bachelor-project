@@ -11,13 +11,15 @@ import {
   type PriceTemplate,
   type PriceTemplateCalculation,
   type PriceTemplateShipment,
+  priceTemplateSchema,
   type Tender,
 } from "@freight-desk/shared";
 import type { AccessContext, PermissionChecker } from "../auth/permissions.ts";
 import type { Documents } from "../storage/documents.ts";
 import {
-  type PriceTemplateWorkbookInput,
   parsePriceTemplateWorkbook,
+  PriceTemplateWorkbookError,
+  type PriceTemplateWorkbookInput,
 } from "./priceTemplateExcel.ts";
 import type { SavedTender, TenderService } from "./service.ts";
 
@@ -92,11 +94,17 @@ export class BidService {
       ...template,
       currency: savedTender.tender.currency,
     };
+    const parsed = priceTemplateSchema.safeParse(tenderTemplate);
+    if (!parsed.success) {
+      throw new PriceTemplateWorkbookError(
+        parsed.error.issues[0]?.message ?? "The price template is invalid.",
+      );
+    }
     const latest = await this.latestForCarrier(context, tenderId);
     const bid = buildBid(
       context,
       savedTender,
-      tenderTemplate,
+      parsed.data,
       latest[0]?.bid ?? null,
     );
     await this.deps.documents.putJson(
