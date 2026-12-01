@@ -3,6 +3,7 @@
 // Not for calculating prices: see calculate.ts.
 
 import { z } from "zod";
+import { currencyCodeSchema } from "../schemas/business-primitives.ts";
 
 export const pricingMethodSchema = z.enum([
   "per_shipment",
@@ -45,6 +46,7 @@ export const tariffZoneSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1),
+    currency: currencyCodeSchema.optional(),
     ranges: z.array(tariffPostcodeRangeSchema).max(MAX_RANGES_PER_ZONE),
   })
   .strict();

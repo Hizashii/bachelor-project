@@ -107,7 +107,13 @@ export function calculatePrice(
       "The tariff has no rate for this zone and bracket.",
     );
   }
-  return buildResult(tariff, zone.name, chargeable, BigInt(rate.amountMinor));
+  return buildResult(
+    tariff,
+    zone.name,
+    zone.currency ?? tariff.currency,
+    chargeable,
+    BigInt(rate.amountMinor),
+  );
 }
 
 function checkEligibility(
@@ -189,6 +195,7 @@ function findBracket(
 function buildResult(
   tariff: Tariff,
   zoneName: string,
+  currency: string,
   chargeable: bigint,
   rate: bigint,
 ): PriceResult {
@@ -208,7 +215,7 @@ function buildResult(
     status: "priced",
     tariffId: tariff.tariffId,
     version: tariff.version,
-    currency: tariff.currency,
+    currency,
     zoneName,
     chargeableQuantity: fromMilli(chargeable),
     totalMinor: Number(total),

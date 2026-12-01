@@ -45,9 +45,7 @@ export function editorReducer(
     case "zoneField":
       return {
         ...state,
-        zoneRows: state.zoneRows.map((row) =>
-          row.id === action.id ? { ...row, [action.field]: action.value } : row,
-        ),
+        zoneRows: updateZoneRows(state.zoneRows, action),
       };
     case "addZone":
       return {
@@ -80,6 +78,24 @@ export function editorReducer(
     case "replace":
       return action.state;
   }
+}
+
+function updateZoneRows(
+  rows: ZoneRow[],
+  action: Extract<EditorAction, { type: "zoneField" }>,
+): ZoneRow[] {
+  const target = rows.find((row) => row.id === action.id);
+  if (!target) return rows;
+  if (action.field !== "currency") {
+    return rows.map((row) =>
+      row.id === action.id ? { ...row, [action.field]: action.value } : row,
+    );
+  }
+  return rows.map((row) =>
+    row.name.trim() === target.name.trim()
+      ? { ...row, currency: action.value }
+      : row,
+  );
 }
 
 // Rates of the removed band are dropped and the bands below it move up by one.

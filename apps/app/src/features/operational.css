@@ -892,7 +892,7 @@
 }
 
 .zone-row-editable {
-  grid-template-columns: 1fr 1fr 1fr 5rem;
+  grid-template-columns: 1fr 1fr 1fr 6rem 5rem;
 }
 
 .terms-field {

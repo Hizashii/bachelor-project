@@ -83,6 +83,23 @@ function total(tariff: Tariff, overrides: Partial<PriceShipment> = {}) {
 }
 
 describe("pricing methods", () => {
+  it("returns the currency configured on the destination zone", () => {
+    const result = calculatePrice(
+      makeTariff("per_100kg", {
+        zones: [
+          {
+            id: "z1",
+            name: "Zone A",
+            currency: "EUR",
+            ranges: [{ from: "00", to: "26" }],
+          },
+        ],
+      }),
+      { ...shipment, destinationPostcode: "2600" },
+    );
+    expect(result).toMatchObject({ status: "priced", currency: "EUR" });
+  });
+
   it("fixed price per shipment uses the weight bracket", () => {
     expect(total(makeTariff("per_shipment"))).toBe(25_000);
   });

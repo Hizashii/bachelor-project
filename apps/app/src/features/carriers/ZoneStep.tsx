@@ -4,7 +4,7 @@ import { StepHeading } from "./StepHeading";
 import type { ZoneRow } from "./tariffDraft.ts";
 import type { EditorAction } from "./tariffReducer.ts";
 
-type InputChange = { currentTarget: HTMLInputElement };
+type InputChange = { currentTarget: HTMLInputElement | HTMLSelectElement };
 const POSTCODE_DIGITS = 4;
 
 type ZoneStepProps = {
@@ -16,7 +16,8 @@ type ZoneStepProps = {
 
 export function ZoneStep({ copy, rows, validation, dispatch }: ZoneStepProps) {
   const edit =
-    (id: string, field: "name" | "from" | "to") => (event: InputChange) =>
+    (id: string, field: "name" | "from" | "to" | "currency") =>
+    (event: InputChange) =>
       dispatch({
         type: "zoneField",
         id,
@@ -33,6 +34,7 @@ export function ZoneStep({ copy, rows, validation, dispatch }: ZoneStepProps) {
             <span>{copy.fromPostcode}</span>
             <span>{copy.toPostcode}</span>
             <span>{copy.zone}</span>
+            <span>{copy.currency}</span>
             <span className="sr-only">{copy.removeRow}</span>
           </div>
           {rows.map((row, index) => (
@@ -56,6 +58,15 @@ export function ZoneStep({ copy, rows, validation, dispatch }: ZoneStepProps) {
                 value={row.name}
                 onChange={edit(row.id, "name")}
               />
+              <select
+                aria-label={`${copy.currency} ${index + 1}`}
+                value={row.currency ?? "DKK"}
+                onChange={edit(row.id, "currency")}
+              >
+                <option value="EUR">EUR</option>
+                <option value="USD">USD</option>
+                <option value="DKK">DKK</option>
+              </select>
               <button
                 className="text-link"
                 type="button"
