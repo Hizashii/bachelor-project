@@ -87,6 +87,7 @@ export function CarrierPortal({ locale }: CarrierPortalProps) {
         copy={copy}
         state={editor.state}
         tariff={editor.tariff}
+        validation={editor.validation}
         unitLabel={unitLabel}
         dispatch={editor.dispatch}
       />
