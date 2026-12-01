@@ -135,6 +135,7 @@ export function TenderOverview({
                 : copy.deliveryTypeWeighted
           }
         />
+        <Fact label={copy.round} value={String(tender.roundNumber ?? 1)} />
         <Fact
           label={copy.deadline}
           value={

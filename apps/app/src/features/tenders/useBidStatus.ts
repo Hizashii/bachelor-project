@@ -1,10 +1,8 @@
-// Keeps the list of who has bid up to date by asking the API every few seconds.
+// Fetches the staff-only bid status once. The tender is not a live bidding screen.
 // It carries no prices, so it is safe to show while bids are sealed.
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "../../api/client";
-
-const REFRESH_MS = 5_000;
 
 export type BidStatus = {
   carrierCompanyId: string;
@@ -33,10 +31,8 @@ export function useBidStatus(tenderId: string, active: boolean) {
       }
     }
     void refresh();
-    const timer = setInterval(() => void refresh(), REFRESH_MS);
     return () => {
       stopped = true;
-      clearInterval(timer);
     };
   }, [tenderId, active]);
 
