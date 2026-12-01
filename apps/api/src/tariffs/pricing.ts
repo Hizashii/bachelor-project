@@ -34,11 +34,12 @@ export class PricingService {
     context: AccessContext,
     carriers: readonly CarrierRef[],
     shipment: PriceShipment,
+    currency = "DKK",
   ): Promise<CarrierPrice[]> {
     return Promise.all(
       carriers.map(async (carrier) => ({
         ...carrier,
-        result: await this.priceOne(context, carrier, shipment),
+        result: await this.priceOne(context, carrier, shipment, currency),
       })),
     );
   }
@@ -48,6 +49,7 @@ export class PricingService {
     context: AccessContext,
     carrier: CarrierRef,
     shipment: PriceShipment,
+    currency: string,
   ): Promise<PriceOutcome> {
     const resource = { organisationId: carrier.organisationId };
     if (!this.deps.permissions.can(context, "price:calculate", resource)) {
@@ -55,7 +57,20 @@ export class PricingService {
     }
     try {
       const results = await this.priceEveryTariff(context, carrier, shipment);
-      return cheapestOf(results) ?? { status: "no_tariff" };
+      const compatible = results.filter(
+        (result) => result.status !== "priced" || result.currency === currency,
+      );
+      const priced = compatible.find((result) => result.status === "priced");
+      if (priced) return cheapestOf(compatible) ?? priced;
+      const mismatched = results.find((result) => result.status === "priced");
+      if (mismatched?.status === "priced") {
+        return {
+          status: "unpriced",
+          reason: "currency_mismatch",
+          message: `The tariff is in ${mismatched.currency}.`,
+        };
+      }
+      return cheapestOf(compatible) ?? { status: "no_tariff" };
     } catch {
       // One carrier's unreadable tariff must not stop the others from being priced.
       return { status: "error" };

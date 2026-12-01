@@ -307,6 +307,10 @@ const localeCopy = {
     compareSubtitle: "Vælg den transportør, der passer bedst til dine krav.",
     from: "Fra",
     compareMeasurement: "Måleenhed",
+    compareCurrency: "Valuta",
+    compareCurrencyHint:
+      "Der vises kun priser fra transportører, der bruger den valgte valuta.",
+    calcCurrency_mismatch: "Transportørens prisliste bruger en anden valuta.",
     to: "Til",
     goods: "Gods",
     recommendation: "Vores anbefaling",
@@ -780,6 +784,10 @@ const localeCopy = {
     compareSubtitle: "Choose the carrier that best fits your requirements.",
     from: "From",
     compareMeasurement: "Measurement",
+    compareCurrency: "Currency",
+    compareCurrencyHint:
+      "Only tariffs already using the selected currency are shown as priced.",
+    calcCurrency_mismatch: "The carrier tariff uses a different currency.",
     to: "To",
     goods: "Goods",
     recommendation: "Our recommendation",

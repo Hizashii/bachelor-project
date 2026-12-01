@@ -2,6 +2,7 @@ import type { PriceShipment } from "@freight-desk/shared";
 import { useState } from "react";
 import { ActionBar, Field } from "../../components/OperationalUI";
 import type { Copy } from "../../i18n";
+import type { ComparisonCurrency } from "./compareApi";
 
 type InputChange = { currentTarget: HTMLInputElement };
 export type ComparisonMeasurement = "kg" | "pallet" | "ldm" | "cbm";
@@ -11,6 +12,7 @@ export type ComparisonFields = {
   date: string;
   measurement: ComparisonMeasurement;
   quantity: string;
+  currency: ComparisonCurrency;
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -38,7 +40,7 @@ export function shipmentOf(fields: ComparisonFields): PriceShipment {
 type ShipmentFormProps = {
   copy: Copy;
   busy: boolean;
-  onCompare: (shipment: PriceShipment) => void;
+  onCompare: (shipment: PriceShipment, currency: ComparisonCurrency) => void;
 };
 
 export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
@@ -48,6 +50,7 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
     date: today(),
     measurement: "kg",
     quantity: "",
+    currency: "DKK",
   });
   const field = (
     name: "origin" | "destination" | "date",
@@ -107,6 +110,22 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
             }
           />
         </Field>
+        <Field label={copy.compareCurrency} htmlFor="shipment-currency">
+          <select
+            id="shipment-currency"
+            value={fields.currency}
+            onChange={(event) =>
+              setFields({
+                ...fields,
+                currency: event.currentTarget.value as ComparisonCurrency,
+              })
+            }
+          >
+            <option value="USD">USD</option>
+            <option value="DKK">DKK</option>
+            <option value="EUR">EUR</option>
+          </select>
+        </Field>
       </div>
       <ActionBar>
         <button
@@ -114,12 +133,13 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
           type="button"
           disabled={busy}
           onClick={() =>
-            onCompare(shipmentOf(fields))
+            onCompare(shipmentOf(fields), fields.currency)
           }
         >
           {busy ? copy.comparing : copy.runComparison}
         </button>
       </ActionBar>
+      <p className="inline-note">{copy.compareCurrencyHint}</p>
     </section>
   );
 }
