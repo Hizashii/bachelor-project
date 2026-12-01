@@ -1,0 +1,34 @@
+# Builds the image in Azure and switches the running app to it.
+# Start it by hand from the Actions tab. The "production" environment asks for approval first.
+name: Deploy
+on: workflow_dispatch
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      REGISTRY: ${{ vars.AZURE_REGISTRY }}
+      APP: ${{ vars.AZURE_APP }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build the image in the registry
+        run: az acr build -r "$REGISTRY" -t "freight-desk:$GITHUB_SHA" .
+      - name: Run the new image
+        run: >
+          az containerapp update -g "$GROUP" -n "$APP"
+          --image "$REGISTRY.azurecr.io/freight-desk:$GITHUB_SHA"
+      - name: Check that it is healthy
+        run: |
+          host=$(az containerapp show -g "$GROUP" -n "$APP" --query properties.configuration.ingress.fqdn -o tsv)
+          curl --fail --retry 12 --retry-delay 10 --retry-all-errors "https://$host/health"
