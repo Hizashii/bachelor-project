@@ -65,6 +65,11 @@ import { receiveUpload, UploadTooLargeError } from "./upload.ts";
 export type FreightDependencies = {
   // The carrier companies that exist, with their names, for the comparison screen.
   listCarriers: () => Promise<{ organisationId: string; name: string }[]>;
+  listCarrierContacts: () => Promise<{
+    organisationId: string;
+    name: string;
+    email: string;
+  }[]>;
   imports: ImportService;
   library: ImportLibrary;
   tariffs: TariffService;
@@ -779,6 +784,27 @@ function registerAwardRoutes(
         status: tender.status,
         feedbackChannel: context.role === "carrier" ? "email" : "app",
       };
+    }),
+  );
+  app.get(
+    "/api/tenders/:id/feedback-recipients",
+    guarded(async (context, request) => {
+      if (context.role !== "master") {
+        throw new TenderAccessError(
+          "Only a master account can prepare carrier feedback emails.",
+        );
+      }
+      const id = idParams.parse(request.params).id;
+      const { tender } = await deps.tenders.get(context, id);
+      if (tender.status !== "closed" && tender.status !== "awarded") {
+        throw new TenderStateError(
+          "Feedback emails are available after the tender round closes.",
+        );
+      }
+      const invited = new Set(tender.invitedCarrierCompanyIds);
+      return (await deps.listCarrierContacts()).filter((contact) =>
+        invited.has(contact.organisationId),
+      );
     }),
   );
 }

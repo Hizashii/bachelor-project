@@ -41,7 +41,12 @@ export function TenderWorkflowPanel({
     );
   }
   return (
-    <StaffWorkflowPanel locale={locale} record={record} onChanged={onChanged} />
+    <StaffWorkflowPanel
+      locale={locale}
+      role={role}
+      record={record}
+      onChanged={onChanged}
+    />
   );
 }
 
@@ -127,10 +132,12 @@ function CarrierBidPanel({
 
 function StaffWorkflowPanel({
   locale,
+  role,
   record,
   onChanged,
 }: {
   locale: Locale;
+  role: UserRole;
   record: TenderRecord;
   onChanged: (record: TenderRecord) => void;
 }) {
@@ -247,6 +254,11 @@ function StaffWorkflowPanel({
           )}
         />
       ) : null}
+      {role === "master" &&
+      (record.tender.status === "closed" ||
+        record.tender.status === "awarded") ? (
+        <FeedbackEmailPanel locale={locale} record={record} />
+      ) : null}
       {record.tender.status === "draft" || record.tender.status === "open" ? (
         <InvitationPanel
           copy={copy}
@@ -263,6 +275,97 @@ function StaffWorkflowPanel({
 
 type CarrierOption = { organisationId: string; name: string };
 type Copy = ReturnType<typeof getCopy>;
+
+type FeedbackRecipient = {
+  organisationId: string;
+  name: string;
+  email: string;
+};
+
+function FeedbackEmailPanel({
+  locale,
+  record,
+}: {
+  locale: Locale;
+  record: TenderRecord;
+}) {
+  const copy = getCopy(locale);
+  const [recipients, setRecipients] = useState<FeedbackRecipient[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [subject, setSubject] = useState(`Tender feedback: ${record.tender.name}`);
+  const [body, setBody] = useState(
+    `Round ${record.tender.roundNumber ?? 1} feedback for ${record.tender.name}\n\n`,
+  );
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    void apiFetch<FeedbackRecipient[]>(
+      `/api/tenders/${record.tender.id}/feedback-recipients`,
+    )
+      .then((items) => {
+        setRecipients(items);
+        setSelectedId((current) => current || items[0]?.organisationId || "");
+      })
+      .catch((caught) => {
+        setError(caught instanceof ApiError ? caught.message : copy.requestFailed);
+      });
+  }, [copy.requestFailed, record.tender.id]);
+
+  const selected = recipients.find(
+    (recipient) => recipient.organisationId === selectedId,
+  );
+
+  function openEmail() {
+    if (!selected) return;
+    const query = new URLSearchParams({
+      subject,
+      body,
+    });
+    window.location.href = `mailto:${selected.email}?${query.toString()}`;
+  }
+
+  return (
+    <section
+      className="white-card tender-workflow-card"
+      aria-labelledby="feedback-email-title"
+    >
+      <h2 id="feedback-email-title">{copy.feedbackByEmail}</h2>
+      <p>{copy.feedbackEmailNote}</p>
+      {recipients.length > 0 ? (
+        <>
+          <label>
+            {copy.feedbackRecipient}
+            <select
+              value={selectedId}
+              onChange={(event) => setSelectedId(event.target.value)}
+            >
+              {recipients.map((recipient) => (
+                <option key={recipient.organisationId} value={recipient.organisationId}>
+                  {recipient.name} — {recipient.email}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {copy.feedbackSubject}
+            <input value={subject} onChange={(event) => setSubject(event.target.value)} />
+          </label>
+          <label>
+            {copy.feedbackMessage}
+            <textarea value={body} onChange={(event) => setBody(event.target.value)} />
+          </label>
+          <button className="button button-primary" type="button" onClick={openEmail}>
+            {copy.openEmail}
+          </button>
+        </>
+      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
+      {!error && recipients.length === 0 ? (
+        <p>{copy.noCarrierEmail}</p>
+      ) : null}
+    </section>
+  );
+}
 
 function InvitationPanel({
   copy,

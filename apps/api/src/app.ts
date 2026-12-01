@@ -110,8 +110,10 @@ export function buildApi(options: BuildApiOptions): FastifyInstance {
         principalOf: (request) =>
           request.auth ? principalOf(accessContextOf(request.auth.user)) : null,
       });
-      const freight = createFreightServices(storage, () =>
-        accounts.activeCarriers(),
+      const freight = createFreightServices(
+        storage,
+        () => accounts.activeCarriers(),
+        () => accounts.activeCarrierContacts(),
       );
       registerFreightRoutes(scope, freight);
       registerTenderDraftRoutes(
