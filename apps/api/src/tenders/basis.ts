@@ -10,6 +10,7 @@ import type { TenderService } from "./service.ts";
 
 const MAX_SHIPMENTS = 100_000_000;
 const MAX_BASIS_POINTS = 10_000;
+const MAX_RAW_ROWS = 100_000;
 const BASIS_PREFIX = "basis-";
 const BASIS_PATTERN = /^basis-[0-9a-f-]{36}-r(\d+)\.json$/i;
 
@@ -34,16 +35,30 @@ export const basisCountrySchema = z
   })
   .strict();
 
+// Keep the flattened source rows alongside the grouped workbook view. This
+// lets an admin edit imported shipment data without losing row identity.
+export const rawShipmentRowSchema = z
+  .object({
+    id: z.string().min(1).max(160),
+    countryCode: z.string().regex(/^[A-Z]{2}$/),
+    label: z.string().min(1).max(60),
+    numberOfShipments: z.number().int().min(0).max(MAX_SHIPMENTS),
+    economyShareBasisPoints: z.number().int().min(0).max(MAX_BASIS_POINTS),
+  })
+  .strict();
+
 export const shipmentBasisSchema = z
   .object({
     tenderId: z.string().uuid(),
     revision: z.number().int().min(1),
     updatedAtUtc: z.string(),
     countries: z.array(basisCountrySchema).max(60),
+    rawShipments: z.array(rawShipmentRowSchema).max(MAX_RAW_ROWS).default([]),
   })
   .strict();
 
 export type BasisCountry = z.infer<typeof basisCountrySchema>;
+export type RawShipmentRow = z.infer<typeof rawShipmentRowSchema>;
 export type ShipmentBasis = z.infer<typeof shipmentBasisSchema>;
 
 export class BasisAccessError extends Error {}
@@ -82,6 +97,7 @@ export class ShipmentBasisService {
     tenderId: string,
     countries: BasisCountry[],
     expectedRevision: number,
+    rawShipments: RawShipmentRow[] = [],
   ): Promise<ShipmentBasis> {
     const current = await this.get(context, tenderId);
     if ((current?.revision ?? 0) !== expectedRevision) {
@@ -94,6 +110,7 @@ export class ShipmentBasisService {
       countries: countries.filter((country) =>
         country.rows.some((row) => row.numberOfShipments > 0),
       ),
+      rawShipments,
     });
     await this.deps.documents.putJson(
       context,

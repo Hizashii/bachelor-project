@@ -28,7 +28,25 @@ type Country = {
     economyShareBasisPoints: number;
   }[];
 };
-type Saved = { revision: number; countries: Country[] } | null;
+type RawShipment = {
+  id: string;
+  countryCode: string;
+  label: string;
+  numberOfShipments: number;
+  economyShareBasisPoints: number;
+};
+type RawRowState = {
+  id: string;
+  countryCode: string;
+  label: string;
+  shipments: string;
+  percent: string;
+};
+type Saved = {
+  revision: number;
+  countries: Country[];
+  rawShipments?: RawShipment[];
+} | null;
 
 function toGrid(countries: Country[]): Grid {
   const grid: Grid = {};
@@ -48,7 +66,7 @@ function toCountries(grid: Grid): Country[] {
   return Object.entries(grid).map(([countryCode, rows]) => ({
     countryCode,
     rows: Object.entries(rows)
-      .filter(([, row]) => Number(row.shipments) > 0)
+      .filter(([, row]) => row.shipments.trim() !== "")
       .map(([label, row]) => ({
         label,
         numberOfShipments: Number(row.shipments),
@@ -57,6 +75,44 @@ function toCountries(grid: Grid): Country[] {
         ),
       })),
   }));
+}
+
+function rawRowsOf(
+  countries: Country[],
+  rawShipments?: RawShipment[],
+): RawRowState[] {
+  if (rawShipments?.length) {
+    return rawShipments.map((row) => ({
+      id: row.id,
+      countryCode: row.countryCode,
+      label: row.label,
+      shipments: String(row.numberOfShipments),
+      percent: String(row.economyShareBasisPoints / BASIS_POINTS_PER_PERCENT),
+    }));
+  }
+  return countries.flatMap((item) =>
+    item.rows.map((row) => ({
+      id: `${item.countryCode}:${row.label}`,
+      countryCode: item.countryCode,
+      label: row.label,
+      shipments: String(row.numberOfShipments),
+      percent: String(row.economyShareBasisPoints / BASIS_POINTS_PER_PERCENT),
+    })),
+  );
+}
+
+function rawShipmentsOf(rows: RawRowState[]): RawShipment[] {
+  return rows
+    .filter((row) => row.shipments.trim() !== "")
+    .map((row) => ({
+      id: row.id,
+      countryCode: row.countryCode,
+      label: row.label,
+      numberOfShipments: Number(row.shipments),
+      economyShareBasisPoints: Math.round(
+        Number(row.percent || DEFAULT_PERCENT) * BASIS_POINTS_PER_PERCENT,
+      ),
+    }));
 }
 
 export function ShipmentBasisPanel({
@@ -70,6 +126,7 @@ export function ShipmentBasisPanel({
   const [grid, setGrid] = useState<Grid>({});
   const [revision, setRevision] = useState(0);
   const [country, setCountry] = useState(COUNTRIES[0] ?? "DE");
+  const [rawRows, setRawRows] = useState<RawRowState[]>([]);
   const [message, setMessage] = useState("");
   const [loaded, setLoaded] = useState(false);
 
@@ -77,6 +134,7 @@ export function ShipmentBasisPanel({
     void apiFetch<{ basis: Saved }>(`/api/tenders/${tenderId}/basis`)
       .then(({ basis }) => {
         setGrid(toGrid(basis?.countries ?? []));
+        setRawRows(rawRowsOf(basis?.countries ?? [], basis?.rawShipments));
         setRevision(basis?.revision ?? 0);
         setLoaded(true);
       })
@@ -90,6 +148,44 @@ export function ShipmentBasisPanel({
       ...grid,
       [country]: { ...rows, [label]: { ...current, [key]: value } },
     });
+    setRawRows((currentRows) =>
+      currentRows.map((row) =>
+        row.countryCode === country && row.label === label
+          ? {
+              ...row,
+              ...(key === "shipments"
+                ? { shipments: value }
+                : { percent: value }),
+            }
+          : row,
+      ),
+    );
+    setMessage("");
+  }
+
+  function editRaw(id: string, key: "shipments" | "percent", value: string) {
+    setRawRows((currentRows) =>
+      currentRows.map((row) => (row.id === id ? { ...row, [key]: value } : row)),
+    );
+    setGrid((currentGrid) => {
+      const currentRows = currentGrid[country] ?? {};
+      const raw = rawRows.find((row) => row.id === id);
+      if (!raw) return currentGrid;
+      const gridRow = currentRows[raw.label];
+      if (!gridRow) return currentGrid;
+      return {
+        ...currentGrid,
+        [country]: {
+          ...currentRows,
+          [raw.label]: {
+            ...gridRow,
+            ...(key === "shipments"
+              ? { shipments: value }
+              : { percent: value }),
+          },
+        },
+      };
+    });
     setMessage("");
   }
 
@@ -100,7 +196,11 @@ export function ShipmentBasisPanel({
         {
           method: "PUT",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ countries: toCountries(grid), revision }),
+          body: JSON.stringify({
+            countries: toCountries(grid),
+            rawShipments: rawShipmentsOf(rawRows),
+            revision,
+          }),
         },
       );
       setRevision(saved.revision);
@@ -123,6 +223,7 @@ export function ShipmentBasisPanel({
         },
       );
       setGrid(toGrid(countries));
+      setRawRows(rawRowsOf(countries));
       setMessage(copy.basisImported);
     } catch (error) {
       setMessage(
@@ -173,6 +274,12 @@ export function ShipmentBasisPanel({
         rows={grid[country] ?? {}}
         onEdit={edit}
       />
+      <RawShipmentTable
+        disabled={!loaded}
+        copy={copy}
+        rows={rawRows.filter((row) => row.countryCode === country)}
+        onEdit={editRaw}
+      />
       <button
         className="button button-primary"
         type="button"
@@ -183,6 +290,66 @@ export function ShipmentBasisPanel({
       </button>
       {message ? <p role="status">{message}</p> : null}
     </section>
+  );
+}
+
+function RawShipmentTable({
+  disabled,
+  copy,
+  rows,
+  onEdit,
+}: {
+  disabled: boolean;
+  copy: ReturnType<typeof getCopy>;
+  rows: RawRowState[];
+  onEdit: (id: string, key: "shipments" | "percent", value: string) => void;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="basis-raw-data">
+      <h3>{copy.basisRawData}</h3>
+      <p className="inline-note">{copy.basisRawDataDetail}</p>
+      <div className="table-scroll">
+        <table className="comparison-table">
+          <thead>
+            <tr>
+              <th>{copy.weightBand}</th>
+              <th>{copy.basisShipments}</th>
+              <th>{copy.economyShare}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td>{row.label}</td>
+                <td>
+                  <input
+                    aria-label={`${row.label} ${copy.basisRawShipments}`}
+                    disabled={disabled}
+                    inputMode="numeric"
+                    value={row.shipments}
+                    onChange={(event) =>
+                      onEdit(row.id, "shipments", event.target.value)
+                    }
+                  />
+                </td>
+                <td>
+                  <input
+                    aria-label={`${row.label} ${copy.basisRawEconomyShare}`}
+                    disabled={disabled}
+                    inputMode="decimal"
+                    value={row.percent}
+                    onChange={(event) =>
+                      onEdit(row.id, "percent", event.target.value)
+                    }
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 

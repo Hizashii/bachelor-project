@@ -176,6 +176,11 @@ const localeCopy = {
     basisSaved: "Grundlag gemt.",
     basisImported:
       "Grundlag hentet fra Excel. Tryk Gem grundlag for at beholde det.",
+    basisRawData: "Rå forsendelsesdata",
+    basisRawDataDetail:
+      "Rediger de importerede rå værdier. De gemmes på dette udbud og bruges ved sammenligning.",
+    basisRawShipments: "Antal rå forsendelser",
+    basisRawEconomyShare: "Rå andel økonomi",
     importBasis: "Importér fra Excel",
     saveBasis: "Gem grundlag",
     weightBand: "Vægt",
@@ -638,6 +643,11 @@ const localeCopy = {
     basisShipments: "Number of shipments",
     basisSaved: "Basis saved.",
     basisImported: "Basis loaded from Excel. Press Save basis to keep it.",
+    basisRawData: "Raw shipment data",
+    basisRawDataDetail:
+      "Edit the imported raw values. They are saved to this tender and used for comparison.",
+    basisRawShipments: "Raw shipment count",
+    basisRawEconomyShare: "Raw economy share",
     importBasis: "Import from Excel",
     saveBasis: "Save basis",
     weightBand: "Weight",
