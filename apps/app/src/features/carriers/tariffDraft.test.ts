@@ -9,6 +9,12 @@ import {
   zonesFromRows,
 } from "./tariffDraft.ts";
 
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`fixture has no item ${index}`);
+  return item;
+}
+
 const meta = {
   tariffId: "t-1",
   version: 1,
@@ -56,7 +62,7 @@ describe("tariff draft", () => {
         ...emptyState("2026-03-01"),
         zoneRows: [
           {
-            ...emptyState("2026-03-01").zoneRows[0]!,
+            ...at(emptyState("2026-03-01").zoneRows, 0),
             currency: "EUR",
           },
         ],
@@ -70,12 +76,21 @@ describe("tariff draft", () => {
 
   it("keeps different kilo bands for each zone", () => {
     const state = emptyState("2026-03-01");
-    const first = state.zoneRows[0]!;
-    const second = { ...first, id: "zone-2", name: "Zone 2", from: "30", to: "36" };
+    const first = at(state.zoneRows, 0);
+    const second = {
+      ...first,
+      id: "zone-2",
+      name: "Zone 2",
+      from: "30",
+      to: "36",
+    };
     const tariff = toTariff(
       {
         ...state,
-        zoneRows: [{ ...first, id: "zone-1", name: "Zone 1", from: "00", to: "26" }, second],
+        zoneRows: [
+          { ...first, id: "zone-1", name: "Zone 1", from: "00", to: "26" },
+          second,
+        ],
         limitsByZone: {
           "zone-1": ["100", ""],
           "zone-2": ["250", "500", ""],

@@ -15,6 +15,12 @@ import type { PricingMethod, Tariff } from "./tariff.ts";
 import { validateTariff } from "./validate.ts";
 import { findCoverageGaps, findZone, validateZones } from "./zones.ts";
 
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`fixture has no item ${index}`);
+  return item;
+}
+
 const NOW = "2026-03-01T10:00:00Z";
 
 function makeTariff(
@@ -281,14 +287,14 @@ describe("tariff validation", () => {
       ...base,
       zones: [
         {
-          ...base.zones[0]!,
+          ...at(base.zones, 0),
           weightBrackets: [
             { from: 0, to: 100 },
             { from: 110, to: null },
           ],
         },
         {
-          ...base.zones[1]!,
+          ...at(base.zones, 1),
           weightBrackets: [
             { from: 0, to: 100 },
             { from: 50, to: null },
