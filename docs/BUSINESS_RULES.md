@@ -46,6 +46,14 @@ An open tender has one server-enforced deadline. At the exact deadline instant,
 the tender is closed and a submission is rejected. The server compares UTC
 timestamps, not the user's computer clock.
 
+Each tender also carries a positive `roundNumber`. The round number and the
+deadline are informational for invited carriers: the carrier sees which round
+is active and when it ends, but does not see another carrier's status or price
+while the round is open. Freight Desk does not provide live bidding or live
+price updates. After a round closes, the master prepares feedback separately
+for each invited carrier and opens an email addressed to that company's active
+contact. Delivery is completed by the master's configured mail client.
+
 ## Offer lifecycle
 
 An offer is represented by immutable versions. A carrier may edit its current
@@ -73,6 +81,7 @@ rule.
 | User membership | Its company or consultancy | Own company membership only | No carrier membership administration by default | Add, suspend or change membership |
 | Invitation | Tender owner | Own company's invitations | Invitations for owned or assigned tenders | Override or revoke an invitation |
 | Shipment | Tender owner | Only the shipment data needed to price an invited tender | All shipments in their tender scope | Restore archived data |
+| Economy percentage | Tender owner | Not visible | Read-only after master setup | Set or change the Economy percentage |
 | Postcode zone | Tender owner | Only zones needed for the carrier's offer | All zones in their tender scope | Change policy after offers exist |
 | Rate band and surcharge | Carrier company for its offer | Own draft and submitted versions | Sealed until the deadline, then comparison access | Unseal before deadline |
 | Bid version | Carrier company for its offer | Own versions | Only after deadline or master unseal | Unseal or restore an archived version |
@@ -109,6 +118,12 @@ fictional shipment with 2 pallets, 1.2 LDM and 480 kg.
 Prices are stored as integer minor currency units and always carry a three-letter
 currency code. The system never silently mixes currencies. Exchange rates, when
 needed, are stored with the tender so historical results do not change later.
+
+A tender comparison can explicitly use either `Economy` or `Express`. When no
+delivery type is selected on a legacy tender, the workbook's weighted Economy /
+Express formula remains in effect. The shipment-basis Economy percentage is a
+master-controlled input; normal staff may edit shipment counts without changing
+that percentage.
 
 Each tender declares its VAT treatment. The supported treatments are:
 
