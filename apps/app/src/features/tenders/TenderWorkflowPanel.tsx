@@ -36,8 +36,7 @@ export function TenderWorkflowPanel({
     return (
       <CarrierBidPanel
         locale={locale}
-        tenderId={record.tender.id}
-        status={record.tender.status}
+        tender={record.tender}
       />
     );
   }
@@ -48,12 +47,10 @@ export function TenderWorkflowPanel({
 
 function CarrierBidPanel({
   locale,
-  tenderId,
-  status,
+  tender,
 }: {
   locale: Locale;
-  tenderId: string;
-  status: TenderRecord["tender"]["status"];
+  tender: TenderRecord["tender"];
 }) {
   const copy = getCopy(locale);
   const [file, setFile] = useState<File | null>(null);
@@ -61,12 +58,10 @@ function CarrierBidPanel({
   const [messageError, setMessageError] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const { status: bids } = useBidStatus(tenderId, status === "open");
-  if (status === "closed" || status === "awarded") {
-    return <CarrierOutcome locale={locale} tenderId={tenderId} />;
+  if (tender.status === "closed" || tender.status === "awarded") {
+    return <CarrierOutcome locale={locale} />;
   }
-  if (status !== "open") return null;
-  const mine = bids[0];
+  if (tender.status !== "open") return null;
 
   async function submitBid() {
     if (!file) {
@@ -75,7 +70,7 @@ function CarrierBidPanel({
     }
     setBusy(true);
     try {
-      await apiFetch(`/api/tenders/${tenderId}/bids`, {
+      await apiFetch(`/api/tenders/${tender.id}/bids`, {
         method: "POST",
         headers: { "content-type": "application/octet-stream" },
         body: file,
@@ -93,22 +88,18 @@ function CarrierBidPanel({
   }
 
   return (
-    <section
+    <>
+      <RoundNotice locale={locale} tender={tender} />
+      <section
       className="white-card tender-workflow-card"
       aria-labelledby="tender-bid-title"
     >
       <h2 id="tender-bid-title">{copy.uploadExisting}</h2>
-      <p className={mine ? "bid-sent" : "bid-waiting"}>
-        {copy.yourBid}:{" "}
-        {mine
-          ? `${copy.bidSubmitted} v${mine.versionNumber}`
-          : copy.bidNotSubmitted}
-      </p>
       <p>{copy.uploadExistingDetail}</p>
       <button
         className="button button-secondary"
         type="button"
-        onClick={() => void downloadTemplate(tenderId)}
+        onClick={() => void downloadTemplate(tender.id)}
       >
         {copy.downloadTemplate}
       </button>
@@ -129,7 +120,8 @@ function CarrierBidPanel({
       {message ? (
         <p role={messageError ? "alert" : "status"}>{message}</p>
       ) : null}
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -333,36 +325,54 @@ async function downloadTemplate(tenderId: string) {
   saveBlob(blob, `tender-${tenderId}-price-template.xlsx`);
 }
 
-// A carrier learns only its own result: won, not won, or still waiting. Never other prices.
 function CarrierOutcome({
   locale,
-  tenderId,
 }: {
   locale: Locale;
-  tenderId: string;
 }) {
   const copy = getCopy(locale);
-  const [won, setWon] = useState<boolean | null>(null);
-  useEffect(() => {
-    void apiFetch<{ won: boolean | null }>(`/api/tenders/${tenderId}/outcome`)
-      .then((outcome) => setWon(outcome.won))
-      .catch(() => undefined);
-  }, [tenderId]);
-  const text =
-    won === null
-      ? copy.outcomeClosed
-      : won
-        ? copy.outcomeWon
-        : copy.outcomeLost;
   return (
     <section
       className="white-card tender-workflow-card"
       aria-label={copy.yourBid}
     >
-      <h2>{copy.yourBid}</h2>
-      <p role="status" className={won ? "bid-sent" : "bid-waiting"}>
-        {text}
-      </p>
+      <h2>{copy.feedbackByEmail}</h2>
+      <p role="status">{copy.feedbackByEmailDetail}</p>
+    </section>
+  );
+}
+
+function RoundNotice({
+  locale,
+  tender,
+}: {
+  locale: Locale;
+  tender: TenderRecord["tender"];
+}) {
+  const copy = getCopy(locale);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const deadline = tender.deadlineUtc ? Date.parse(tender.deadlineUtc) : null;
+  const minutes =
+    deadline === null ? null : Math.floor((deadline - now) / 60_000);
+  const endingSoon = minutes !== null && minutes >= 0 && minutes <= 24 * 60;
+  return (
+    <section
+      className={`tender-round-notice ${endingSoon ? "ending-soon" : ""}`}
+      role="status"
+    >
+      <strong>
+        {copy.round} {tender.roundNumber ?? 1}
+      </strong>
+      {tender.deadlineUtc ? (
+        <span>
+          {copy.roundEnding}: {new Date(tender.deadlineUtc).toLocaleString(locale)}
+        </span>
+      ) : null}
+      {endingSoon ? <span>{copy.roundEndingSoon}</span> : null}
     </section>
   );
 }

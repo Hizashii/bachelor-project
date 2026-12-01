@@ -216,6 +216,13 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               <option value="express">{copy.express}</option>
             </select>
           </Field>
+          <TenderField
+            id="tender-round-number"
+            label={copy.round}
+            value={String(values.roundNumber ?? 1)}
+            error={fieldErrors.roundNumber}
+            onChange={(value) => update("roundNumber", Number(value))}
+          />
           <Field
             label={`${copy.deadline} (${copy.optional})`}
             htmlFor="tender-deadline"
@@ -299,6 +306,14 @@ function validate(values: TenderDraftValues, locale: Locale): FieldErrors {
       : {
           currency: locale === "da" ? "Vælg en valuta." : "Choose a currency.",
         }),
+    ...(Number.isInteger(values.roundNumber) && values.roundNumber > 0
+      ? {}
+      : {
+          roundNumber:
+            locale === "da"
+              ? "Runden skal være et positivt heltal."
+              : "Round must be a positive whole number.",
+        }),
   };
 }
 
@@ -330,6 +345,7 @@ async function loadTender(
       displayTimeZone: result.tender.displayTimeZone,
       currency: result.tender.currency,
       deliveryType: result.tender.deliveryType ?? null,
+      roundNumber: result.tender.roundNumber ?? 1,
       deadlineUtc: result.tender.deadlineUtc,
       shipmentBasis: result.tender.shipmentBasis,
     });

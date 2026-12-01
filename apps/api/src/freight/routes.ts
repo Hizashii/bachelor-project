@@ -775,12 +775,9 @@ function registerAwardRoutes(
         context,
         idParams.parse(request.params).id,
       );
-      const awarded = tender.status === "awarded";
       return {
         status: tender.status,
-        won: awarded
-          ? tender.awardedCarrierCompanyId === context.organisationId
-          : null,
+        feedbackChannel: context.role === "carrier" ? "email" : "app",
       };
     }),
   );

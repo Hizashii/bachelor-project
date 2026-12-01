@@ -13,6 +13,7 @@ export type TenderDraftValues = Pick<
   | "displayTimeZone"
   | "currency"
   | "deliveryType"
+  | "roundNumber"
   | "deadlineUtc"
   | "shipmentBasis"
 >;
@@ -23,6 +24,7 @@ export const emptyTenderDraft: TenderDraftValues = {
   displayTimeZone: "",
   currency: "",
   deliveryType: null,
+  roundNumber: 1,
   deadlineUtc: null,
   shipmentBasis: null,
 };
@@ -38,5 +40,6 @@ export function draftInputOf(values: TenderDraftValues): TenderDraftInput {
     carrierRateTemplate: null,
     shipmentBasis: values.shipmentBasis,
     deliveryType: values.deliveryType,
+    roundNumber: values.roundNumber,
   };
 }
