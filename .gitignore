@@ -12,3 +12,4 @@ apps/api/data/demo/
 data/e2e/
 playwright-report/
 test-results/
+tmp/
