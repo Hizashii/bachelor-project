@@ -42,20 +42,23 @@ export const tariffPostcodeRangeSchema = z
   })
   .strict();
 
+// A bracket holds quantities from `from` up to and including `to` (null means no limit).
+export const bracketSchema = z
+  .object({
+    from: z.number().nonnegative(),
+    to: z.number().positive().nullable(),
+  })
+  .strict();
+
 export const tariffZoneSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1),
     currency: currencyCodeSchema.optional(),
     ranges: z.array(tariffPostcodeRangeSchema).max(MAX_RANGES_PER_ZONE),
-  })
-  .strict();
-
-// A bracket holds quantities from `from` up to and including `to` (null means no limit).
-export const bracketSchema = z
-  .object({
-    from: z.number().nonnegative(),
-    to: z.number().positive().nullable(),
+    // New drafts may use bands that differ by destination zone. Older tariffs
+    // keep using the top-level brackets and are handled as a fallback.
+    weightBrackets: z.array(bracketSchema).max(MAX_BRACKETS).optional(),
   })
   .strict();
 

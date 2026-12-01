@@ -14,9 +14,9 @@ export type EditorAction =
     }
   | { type: "addZone" }
   | { type: "removeZone"; id: string }
-  | { type: "limit"; index: number; value: string }
-  | { type: "addBracket" }
-  | { type: "removeBracket"; index: number }
+  | { type: "limit"; zoneId?: string; index: number; value: string }
+  | { type: "addBracket"; zoneId?: string }
+  | { type: "removeBracket"; zoneId?: string; index: number }
   | { type: "rate"; key: string; value: string }
   | {
       type: "term";
@@ -32,7 +32,10 @@ function changeMethod(state: EditorState, method: PricingMethod): EditorState {
   const untouched = Object.keys(state.rates).length === 0;
   if (!untouched) return { ...state, method };
   const limits = WEIGHT_METHODS.includes(method) ? [...WEIGHT_LIMITS] : [""];
-  return { ...state, method, limits };
+  const limitsByZone = Object.fromEntries(
+    Object.keys(state.limitsByZone).map((zoneId) => [zoneId, [...limits]]),
+  );
+  return { ...state, method, limits, limitsByZone };
 }
 
 export function editorReducer(
@@ -58,6 +61,18 @@ export function editorReducer(
         zoneRows: state.zoneRows.filter((row) => row.id !== action.id),
       };
     case "limit":
+      if (action.zoneId) {
+        const current = state.limitsByZone[action.zoneId] ?? state.limits;
+        return {
+          ...state,
+          limitsByZone: {
+            ...state.limitsByZone,
+            [action.zoneId]: current.map((v, i) =>
+              i === action.index ? action.value : v,
+            ),
+          },
+        };
+      }
       return {
         ...state,
         limits: state.limits.map((v, i) =>
@@ -65,9 +80,21 @@ export function editorReducer(
         ),
       };
     case "addBracket":
+      if (action.zoneId) {
+        return {
+          ...state,
+          limitsByZone: {
+            ...state.limitsByZone,
+            [action.zoneId]: [
+              ...(state.limitsByZone[action.zoneId] ?? state.limits),
+              "",
+            ],
+          },
+        };
+      }
       return { ...state, limits: [...state.limits, ""] };
     case "removeBracket":
-      return removeBracket(state, action.index);
+      return removeBracket(state, action.index, action.zoneId);
     case "rate":
       return {
         ...state,
@@ -99,17 +126,31 @@ function updateZoneRows(
 }
 
 // Rates of the removed band are dropped and the bands below it move up by one.
-function removeBracket(state: EditorState, index: number): EditorState {
+function removeBracket(
+  state: EditorState,
+  index: number,
+  zoneId?: string,
+): EditorState {
   const rates: Record<string, string> = {};
   for (const [key, value] of Object.entries(state.rates)) {
-    const [zoneId = "", bracket = "0"] = key.split("|");
+    const [rateZoneId = "", bracket = "0"] = key.split("|");
     const at = Number(bracket);
+    if (zoneId && rateZoneId !== zoneId) {
+      rates[key] = value;
+      continue;
+    }
     if (at === index) continue;
-    rates[`${zoneId}|${at > index ? at - 1 : at}`] = value;
+    rates[`${rateZoneId}|${at > index ? at - 1 : at}`] = value;
   }
+  const limits = zoneId
+    ? state.limitsByZone[zoneId] ?? state.limits
+    : state.limits;
+  const nextLimits = limits.filter((_, i) => i !== index);
   return {
     ...state,
-    limits: state.limits.filter((_, i) => i !== index),
+    ...(zoneId
+      ? { limitsByZone: { ...state.limitsByZone, [zoneId]: nextLimits } }
+      : { limits: nextLimits }),
     rates,
   };
 }

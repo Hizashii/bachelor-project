@@ -68,6 +68,36 @@ describe("tariff draft", () => {
     expect(tariff.zones[0]?.currency).toBe("EUR");
   });
 
+  it("keeps different kilo bands for each zone", () => {
+    const state = emptyState("2026-03-01");
+    const first = state.zoneRows[0]!;
+    const second = { ...first, id: "zone-2", name: "Zone 2", from: "30", to: "36" };
+    const tariff = toTariff(
+      {
+        ...state,
+        zoneRows: [{ ...first, id: "zone-1", name: "Zone 1", from: "00", to: "26" }, second],
+        limitsByZone: {
+          "zone-1": ["100", ""],
+          "zone-2": ["250", "500", ""],
+        },
+      },
+      meta,
+      NOW,
+    );
+    expect(tariff.zones.map((zone) => zone.weightBrackets)).toEqual([
+      [
+        { from: 0, to: 100 },
+        { from: 100, to: null },
+      ],
+      [
+        { from: 0, to: 250 },
+        { from: 250, to: 500 },
+        { from: 500, to: null },
+      ],
+    ]);
+    expect(tariff.rates).toHaveLength(5);
+  });
+
   it("keeps a blank imported rate blank so the tariff stays incomplete", () => {
     const grid = importRateMatrix([
       ["Pris pr. 100 kg", "Zone A (00-99)"],
