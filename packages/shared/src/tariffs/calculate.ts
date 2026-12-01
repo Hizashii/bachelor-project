@@ -11,7 +11,12 @@ import {
   roundUpToStep,
   toMilli,
 } from "./money.ts";
-import type { PricingMethod, Tariff, TariffSurcharge } from "./tariff.ts";
+import type {
+  Bracket,
+  PricingMethod,
+  Tariff,
+  TariffSurcharge,
+} from "./tariff.ts";
 import { findZone, postcodeInRanges } from "./zones.ts";
 
 export type PriceShipment = {
@@ -83,11 +88,12 @@ export function calculatePrice(
   );
   if (!zone)
     return unpriced("no_zone", "No zone covers the destination postcode.");
+  const brackets = zone.weightBrackets ?? tariff.brackets;
   const quantity = quantities(shipment)[tariff.method];
   const singleBracket =
     tariff.method === "per_shipment" &&
-    tariff.brackets.length === 1 &&
-    tariff.brackets[0]?.to === null;
+    brackets.length === 1 &&
+    brackets[0]?.to === null;
   if (quantity === null && !singleBracket) {
     return unpriced(
       "missing_quantity",
@@ -95,7 +101,7 @@ export function calculatePrice(
     );
   }
   const chargeable = chargeableMilli(tariff, toMilli(quantity ?? 0));
-  const bracketIndex = findBracket(tariff, chargeable, singleBracket);
+  const bracketIndex = findBracket(brackets, chargeable, singleBracket);
   if (bracketIndex < 0)
     return unpriced("no_bracket", "No price bracket fits the quantity.");
   const rate = tariff.rates.find(
@@ -180,12 +186,12 @@ function chargeableMilli(tariff: Tariff, quantityMilli: bigint): bigint {
 
 // A bracket holds quantities above its lower limit, up to and including its upper limit.
 function findBracket(
-  tariff: Tariff,
+  brackets: readonly Bracket[],
   chargeable: bigint,
   single: boolean,
 ): number {
-  if (single) return tariff.brackets.length === 0 ? -1 : 0;
-  return tariff.brackets.findIndex(
+  if (single) return brackets.length === 0 ? -1 : 0;
+  return brackets.findIndex(
     (b) =>
       chargeable > toMilli(b.from) &&
       (b.to === null || chargeable <= toMilli(b.to)),

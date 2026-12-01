@@ -23,6 +23,8 @@ export type EditorState = {
   zoneRows: ZoneRow[];
   // Upper limit of each bracket as typed. The last bracket is always open.
   limits: string[];
+  // A zone can override the shared limits. Missing entries use `limits`.
+  limitsByZone: Record<string, string[]>;
   rates: Record<string, string>;
   fuelPercent: string;
   minimumCharge: string;
@@ -59,6 +61,7 @@ export function emptyState(today: string): EditorState {
     method: "per_100kg",
     zoneRows: [newZoneRow(1)],
     limits: [...DEFAULT_WEIGHT_LIMITS],
+    limitsByZone: {},
     rates: {},
     fuelPercent: "",
     minimumCharge: "",
@@ -102,16 +105,12 @@ export function toTariff(
   const zones = zonesFromRows(state.zoneRows).map((zone) => ({
     ...zone,
     currency: zone.currency ?? "DKK",
-  }));
-  const limits = state.limits.map((text) =>
-    text.trim() === "" ? null : Number(text.replace(",", ".")),
-  );
-  const brackets = limits.map((to, index) => ({
-    from: index === 0 ? 0 : (limits[index - 1] ?? 0),
-    to,
+    weightBrackets: bracketsFromLimits(
+      state.limitsByZone[zone.id] ?? state.limits,
+    ),
   }));
   const rates = zones.flatMap((zone) =>
-    brackets.map((_, bracketIndex) => {
+    (zone.weightBrackets ?? []).map((_, bracketIndex) => {
       const text = state.rates[rateKey(zone.id, bracketIndex)] ?? "";
       return {
         zoneId: zone.id,
@@ -132,7 +131,9 @@ export function toTariff(
     effectiveFrom: state.effectiveFrom,
     effectiveTo: null,
     zones,
-    brackets,
+    // Keep the legacy top-level shape for consumers that have not migrated to
+    // zone-specific bands yet. Pricing prefers the selected zone's bands.
+    brackets: zones[0]?.weightBrackets ?? bracketsFromLimits(state.limits),
     rates,
     quantityStep: null,
     minimumChargeMinor: parseMinorUnits(state.minimumCharge),
@@ -162,6 +163,16 @@ export function toTariff(
     approvedAt: null,
     approvedBy: null,
   };
+}
+
+function bracketsFromLimits(limits: readonly string[]) {
+  const numbers = limits.map((text) =>
+    text.trim() === "" ? null : Number(text.replace(",", ".")),
+  );
+  return numbers.map((to, index) => ({
+    from: index === 0 ? 0 : (numbers[index - 1] ?? 0),
+    to,
+  }));
 }
 
 const MINOR_PER_MAJOR = 100;
@@ -194,13 +205,18 @@ export function applyImport(
         rate.amountMinor,
       );
   }
+  const limits = grid.brackets.map((bracket) =>
+    bracket.to === null ? "" : String(bracket.to),
+  );
+  const limitsByZone = Object.fromEntries(
+    zonesFromRows(zoneRows).map((zone) => [zone.id, [...limits]]),
+  );
   return {
     ...state,
     method: grid.suggestedMethod ?? state.method,
     zoneRows,
-    limits: grid.brackets.map((bracket) =>
-      bracket.to === null ? "" : String(bracket.to),
-    ),
+    limits,
+    limitsByZone,
     rates,
     sourceFile: fileName,
   };
@@ -227,12 +243,21 @@ export function stateFromTariff(tariff: Tariff): EditorState {
   const fuel = tariff.surcharges.find(
     (item) => item.kind === "fuel" && item.calculation.kind === "percentage",
   );
+  const limitsByZone = Object.fromEntries(
+    tariff.zones.map((zone) => [
+      zone.id,
+      (zone.weightBrackets ?? tariff.brackets).map((bracket) =>
+        bracket.to === null ? "" : String(bracket.to),
+      ),
+    ]),
+  );
   return {
     method: tariff.method,
     zoneRows,
     limits: tariff.brackets.map((bracket) =>
       bracket.to === null ? "" : String(bracket.to),
     ),
+    limitsByZone,
     rates,
     fuelPercent:
       fuel?.calculation.kind === "percentage"

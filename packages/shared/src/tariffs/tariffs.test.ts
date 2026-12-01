@@ -100,6 +100,38 @@ describe("pricing methods", () => {
     expect(result).toMatchObject({ status: "priced", currency: "EUR" });
   });
 
+  it("uses the kilo bands configured for the destination zone", () => {
+    const tariff = makeTariff("per_100kg", {
+      zones: [
+        {
+          id: "z1",
+          name: "Zone A",
+          ranges: [{ from: "00", to: "26" }],
+          weightBrackets: [
+            { from: 0, to: 100 },
+            { from: 100, to: null },
+          ],
+        },
+        {
+          id: "z2",
+          name: "Zone B",
+          ranges: [{ from: "30", to: "36" }],
+          weightBrackets: [
+            { from: 0, to: 300 },
+            { from: 300, to: null },
+          ],
+        },
+      ],
+      rates: [
+        { zoneId: "z1", bracketIndex: 0, amountMinor: 20_000 },
+        { zoneId: "z1", bracketIndex: 1, amountMinor: 15_000 },
+        { zoneId: "z2", bracketIndex: 0, amountMinor: 30_000 },
+        { zoneId: "z2", bracketIndex: 1, amountMinor: 25_000 },
+      ],
+    });
+    expect(total(tariff, { weightKg: 250 })).toBe(75_000);
+  });
+
   it("fixed price per shipment uses the weight bracket", () => {
     expect(total(makeTariff("per_shipment"))).toBe(25_000);
   });
