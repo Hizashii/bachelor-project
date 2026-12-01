@@ -96,12 +96,12 @@ describe("express price template calculation", () => {
       numberOfShipments: 3,
       economyShareBasisPoints: 4_000,
     };
-    expect(calculatePriceTemplate(template, [shipment], "economy").totalMinor).toBe(
-      9_000,
-    );
-    expect(calculatePriceTemplate(template, [shipment], "express").totalMinor).toBe(
-      15_000,
-    );
+    expect(
+      calculatePriceTemplate(template, [shipment], "economy").totalMinor,
+    ).toBe(9_000);
+    expect(
+      calculatePriceTemplate(template, [shipment], "express").totalMinor,
+    ).toBe(15_000);
   });
 
   it("keeps one kilogram in the first band and moves above it to the next", () => {

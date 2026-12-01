@@ -65,11 +65,13 @@ import { receiveUpload, UploadTooLargeError } from "./upload.ts";
 export type FreightDependencies = {
   // The carrier companies that exist, with their names, for the comparison screen.
   listCarriers: () => Promise<{ organisationId: string; name: string }[]>;
-  listCarrierContacts: () => Promise<{
-    organisationId: string;
-    name: string;
-    email: string;
-  }[]>;
+  listCarrierContacts: () => Promise<
+    {
+      organisationId: string;
+      name: string;
+      email: string;
+    }[]
+  >;
   imports: ImportService;
   library: ImportLibrary;
   tariffs: TariffService;

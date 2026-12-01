@@ -65,9 +65,9 @@ describe("tender workflow", () => {
       ...input,
       deliveryType: "express",
     });
-    expect((await tenders.get(staff, saved.tender.id)).tender.deliveryType).toBe(
-      "express",
-    );
+    expect(
+      (await tenders.get(staff, saved.tender.id)).tender.deliveryType,
+    ).toBe("express");
   });
 
   it("rejects a stale draft save without overwriting the newer revision", async () => {

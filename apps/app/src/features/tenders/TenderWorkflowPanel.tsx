@@ -33,12 +33,7 @@ export function TenderWorkflowPanel({
   onChanged,
 }: Props) {
   if (role === "carrier") {
-    return (
-      <CarrierBidPanel
-        locale={locale}
-        tender={record.tender}
-      />
-    );
+    return <CarrierBidPanel locale={locale} tender={record.tender} />;
   }
   return (
     <StaffWorkflowPanel
@@ -96,35 +91,35 @@ function CarrierBidPanel({
     <>
       <RoundNotice locale={locale} tender={tender} />
       <section
-      className="white-card tender-workflow-card"
-      aria-labelledby="tender-bid-title"
-    >
-      <h2 id="tender-bid-title">{copy.uploadExisting}</h2>
-      <p>{copy.uploadExistingDetail}</p>
-      <button
-        className="button button-secondary"
-        type="button"
-        onClick={() => void downloadTemplate(tender.id)}
+        className="white-card tender-workflow-card"
+        aria-labelledby="tender-bid-title"
       >
-        {copy.downloadTemplate}
-      </button>
-      <input
-        aria-label={copy.uploadExcel}
-        type="file"
-        accept=".xlsx"
-        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-      />
-      <button
-        className="button button-primary"
-        type="button"
-        disabled={busy}
-        onClick={() => void submitBid()}
-      >
-        {busy ? copy.working : copy.submitForApproval}
-      </button>
-      {message ? (
-        <p role={messageError ? "alert" : "status"}>{message}</p>
-      ) : null}
+        <h2 id="tender-bid-title">{copy.uploadExisting}</h2>
+        <p>{copy.uploadExistingDetail}</p>
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={() => void downloadTemplate(tender.id)}
+        >
+          {copy.downloadTemplate}
+        </button>
+        <input
+          aria-label={copy.uploadExcel}
+          type="file"
+          accept=".xlsx"
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+        />
+        <button
+          className="button button-primary"
+          type="button"
+          disabled={busy}
+          onClick={() => void submitBid()}
+        >
+          {busy ? copy.working : copy.submitForApproval}
+        </button>
+        {message ? (
+          <p role={messageError ? "alert" : "status"}>{message}</p>
+        ) : null}
       </section>
     </>
   );
@@ -292,7 +287,9 @@ function FeedbackEmailPanel({
   const copy = getCopy(locale);
   const [recipients, setRecipients] = useState<FeedbackRecipient[]>([]);
   const [selectedId, setSelectedId] = useState("");
-  const [subject, setSubject] = useState(`Tender feedback: ${record.tender.name}`);
+  const [subject, setSubject] = useState(
+    `Tender feedback: ${record.tender.name}`,
+  );
   const [body, setBody] = useState(
     `Round ${record.tender.roundNumber ?? 1} feedback for ${record.tender.name}\n\n`,
   );
@@ -307,7 +304,9 @@ function FeedbackEmailPanel({
         setSelectedId((current) => current || items[0]?.organisationId || "");
       })
       .catch((caught) => {
-        setError(caught instanceof ApiError ? caught.message : copy.requestFailed);
+        setError(
+          caught instanceof ApiError ? caught.message : copy.requestFailed,
+        );
       });
   }, [copy.requestFailed, record.tender.id]);
 
@@ -340,7 +339,10 @@ function FeedbackEmailPanel({
               onChange={(event) => setSelectedId(event.target.value)}
             >
               {recipients.map((recipient) => (
-                <option key={recipient.organisationId} value={recipient.organisationId}>
+                <option
+                  key={recipient.organisationId}
+                  value={recipient.organisationId}
+                >
                   {recipient.name} — {recipient.email}
                 </option>
               ))}
@@ -348,21 +350,29 @@ function FeedbackEmailPanel({
           </label>
           <label>
             {copy.feedbackSubject}
-            <input value={subject} onChange={(event) => setSubject(event.target.value)} />
+            <input
+              value={subject}
+              onChange={(event) => setSubject(event.target.value)}
+            />
           </label>
           <label>
             {copy.feedbackMessage}
-            <textarea value={body} onChange={(event) => setBody(event.target.value)} />
+            <textarea
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+            />
           </label>
-          <button className="button button-primary" type="button" onClick={openEmail}>
+          <button
+            className="button button-primary"
+            type="button"
+            onClick={openEmail}
+          >
             {copy.openEmail}
           </button>
         </>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      {!error && recipients.length === 0 ? (
-        <p>{copy.noCarrierEmail}</p>
-      ) : null}
+      {!error && recipients.length === 0 ? <p>{copy.noCarrierEmail}</p> : null}
     </section>
   );
 }
@@ -428,11 +438,7 @@ async function downloadTemplate(tenderId: string) {
   saveBlob(blob, `tender-${tenderId}-price-template.xlsx`);
 }
 
-function CarrierOutcome({
-  locale,
-}: {
-  locale: Locale;
-}) {
+function CarrierOutcome({ locale }: { locale: Locale }) {
   const copy = getCopy(locale);
   return (
     <section
@@ -472,7 +478,8 @@ function RoundNotice({
       </strong>
       {tender.deadlineUtc ? (
         <span>
-          {copy.roundEnding}: {new Date(tender.deadlineUtc).toLocaleString(locale)}
+          {copy.roundEnding}:{" "}
+          {new Date(tender.deadlineUtc).toLocaleString(locale)}
         </span>
       ) : null}
       {endingSoon ? <span>{copy.roundEndingSoon}</span> : null}

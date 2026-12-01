@@ -291,7 +291,9 @@ export function ShipmentBasisPanel({
       aria-labelledby="basis-title"
     >
       <h2 id="basis-title">{copy.basisTitle}</h2>
-      {role === "master" ? null : <p className="inline-note">{copy.economyShareLocked}</p>}
+      {role === "master" ? null : (
+        <p className="inline-note">{copy.economyShareLocked}</p>
+      )}
       <p>
         {filled.length} {copy.basisCountries}
       </p>

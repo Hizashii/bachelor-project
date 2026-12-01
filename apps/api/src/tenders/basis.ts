@@ -102,21 +102,30 @@ export class ShipmentBasisService {
     const current = await this.get(context, tenderId);
     if (context.role !== "master" && current) {
       const currentShares = new Map(
-        current.rawShipments.map((row) => [row.id, row.economyShareBasisPoints]),
+        current.rawShipments.map((row) => [
+          row.id,
+          row.economyShareBasisPoints,
+        ]),
       );
       const currentGroupedShares = new Map(
         current.countries.flatMap((country) =>
-          country.rows.map((row) => [
-            `${country.countryCode}:${row.label}`,
-            row.economyShareBasisPoints,
-          ] as const),
+          country.rows.map(
+            (row) =>
+              [
+                `${country.countryCode}:${row.label}`,
+                row.economyShareBasisPoints,
+              ] as const,
+          ),
         ),
       );
       for (const row of rawShipments) {
         const previous =
           currentShares.get(row.id) ??
           currentGroupedShares.get(`${row.countryCode}:${row.label}`);
-        if (previous === undefined || previous !== row.economyShareBasisPoints) {
+        if (
+          previous === undefined ||
+          previous !== row.economyShareBasisPoints
+        ) {
           throw new BasisAccessError(
             "Only a master account can change the Economy percentage.",
           );
@@ -127,7 +136,10 @@ export class ShipmentBasisService {
           const previous = currentGroupedShares.get(
             `${country.countryCode}:${row.label}`,
           );
-          if (previous === undefined || previous !== row.economyShareBasisPoints) {
+          if (
+            previous === undefined ||
+            previous !== row.economyShareBasisPoints
+          ) {
             throw new BasisAccessError(
               "Only a master account can change the Economy percentage.",
             );
