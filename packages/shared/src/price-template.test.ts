@@ -4,10 +4,16 @@ import { describe, expect, it } from "vitest";
 import {
   calculateBandVolumes,
   calculatePriceTemplate,
-  priceTemplateSchema,
   type PriceTemplate,
   PriceTemplateCalculationError,
+  priceTemplateSchema,
 } from "./price-template.ts";
+
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`fixture has no item ${index}`);
+  return item;
+}
 
 const template: PriceTemplate = {
   vendorName: "Test Carrier",
@@ -45,13 +51,13 @@ describe("express price template calculation", () => {
           ...template.countries[0],
           bands: [
             {
-              ...template.countries[0]!.bands[0]!,
+              ...at(at(template.countries, 0).bands, 0),
               label: "0-10 kg",
               fromKg: 0,
               toKg: 10,
             },
             {
-              ...template.countries[0]!.bands[1]!,
+              ...at(at(template.countries, 0).bands, 1),
               label: "5-15 kg",
               fromKg: 5,
               toKg: 15,
