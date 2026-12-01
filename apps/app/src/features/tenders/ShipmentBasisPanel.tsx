@@ -41,7 +41,9 @@ type RawRowState = {
   label: string;
   shipments: string;
   percent: string;
+  draft?: boolean;
 };
+type RawEditKey = "label" | "shipments" | "percent";
 type Saved = {
   revision: number;
   countries: Country[];
@@ -71,7 +73,7 @@ function toCountries(grid: Grid): Country[] {
         label,
         numberOfShipments: Number(row.shipments),
         economyShareBasisPoints: Math.round(
-          Number(row.percent || DEFAULT_PERCENT) * BASIS_POINTS_PER_PERCENT,
+          parseDecimal(row.percent || DEFAULT_PERCENT) * BASIS_POINTS_PER_PERCENT,
         ),
       })),
   }));
@@ -88,6 +90,7 @@ function rawRowsOf(
       label: row.label,
       shipments: String(row.numberOfShipments),
       percent: String(row.economyShareBasisPoints / BASIS_POINTS_PER_PERCENT),
+      draft: false,
     }));
   }
   return countries.flatMap((item) =>
@@ -97,22 +100,42 @@ function rawRowsOf(
       label: row.label,
       shipments: String(row.numberOfShipments),
       percent: String(row.economyShareBasisPoints / BASIS_POINTS_PER_PERCENT),
+      draft: false,
     })),
   );
 }
 
 function rawShipmentsOf(rows: RawRowState[]): RawShipment[] {
   return rows
-    .filter((row) => row.shipments.trim() !== "")
+    .filter(
+      (row) => row.label.trim() !== "" && row.shipments.trim() !== "" && row.percent.trim() !== "",
+    )
     .map((row) => ({
       id: row.id,
       countryCode: row.countryCode,
       label: row.label,
       numberOfShipments: Number(row.shipments),
       economyShareBasisPoints: Math.round(
-        Number(row.percent || DEFAULT_PERCENT) * BASIS_POINTS_PER_PERCENT,
+        parseDecimal(row.percent) * BASIS_POINTS_PER_PERCENT,
       ),
     }));
+}
+
+function parseDecimal(value: string): number {
+  return Number(value.trim().replace(",", "."));
+}
+
+function hasInvalidRawValue(row: RawRowState): boolean {
+  if (row.label.trim() === "" || row.shipments.trim() === "") return false;
+  const shipments = Number(row.shipments);
+  const percent = parseDecimal(row.percent);
+  return (
+    !Number.isInteger(shipments) ||
+    shipments < 0 ||
+    !Number.isFinite(percent) ||
+    percent < 0 ||
+    percent > 100
+  );
 }
 
 export function ShipmentBasisPanel({
@@ -163,11 +186,12 @@ export function ShipmentBasisPanel({
     setMessage("");
   }
 
-  function editRaw(id: string, key: "shipments" | "percent", value: string) {
+  function editRaw(id: string, key: RawEditKey, value: string) {
     setRawRows((currentRows) =>
       currentRows.map((row) => (row.id === id ? { ...row, [key]: value } : row)),
     );
     setGrid((currentGrid) => {
+      if (key === "label") return currentGrid;
       const currentRows = currentGrid[country] ?? {};
       const raw = rawRows.find((row) => row.id === id);
       if (!raw) return currentGrid;
@@ -179,9 +203,7 @@ export function ShipmentBasisPanel({
           ...currentRows,
           [raw.label]: {
             ...gridRow,
-            ...(key === "shipments"
-              ? { shipments: value }
-              : { percent: value }),
+            ...(key === "shipments" ? { shipments: value } : { percent: value }),
           },
         },
       };
@@ -189,7 +211,26 @@ export function ShipmentBasisPanel({
     setMessage("");
   }
 
+  function addRawRow() {
+    setRawRows((currentRows) => [
+      ...currentRows,
+      {
+        id: `manual-${Date.now()}-${currentRows.length}`,
+        countryCode: country,
+        label: LABELS[0] ?? "",
+        shipments: "",
+        percent: "",
+        draft: true,
+      },
+    ]);
+    setMessage("");
+  }
+
   async function save() {
+    if (rawRows.some(hasInvalidRawValue)) {
+      setMessage(copy.basisInvalidRawData);
+      return;
+    }
     try {
       const saved = await apiFetch<{ revision: number }>(
         `/api/tenders/${tenderId}/basis`,
@@ -279,6 +320,7 @@ export function ShipmentBasisPanel({
         copy={copy}
         rows={rawRows.filter((row) => row.countryCode === country)}
         onEdit={editRaw}
+        onAdd={addRawRow}
       />
       <button
         className="button button-primary"
@@ -298,17 +340,30 @@ function RawShipmentTable({
   copy,
   rows,
   onEdit,
+  onAdd,
 }: {
   disabled: boolean;
   copy: ReturnType<typeof getCopy>;
   rows: RawRowState[];
-  onEdit: (id: string, key: "shipments" | "percent", value: string) => void;
+  onEdit: (id: string, key: RawEditKey, value: string) => void;
+  onAdd: () => void;
 }) {
-  if (rows.length === 0) return null;
   return (
     <div className="basis-raw-data">
-      <h3>{copy.basisRawData}</h3>
-      <p className="inline-note">{copy.basisRawDataDetail}</p>
+      <div className="comparison-actions">
+        <div>
+          <h3>{copy.basisRawData}</h3>
+          <p className="inline-note">{copy.basisRawDataDetail}</p>
+        </div>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={disabled}
+          onClick={onAdd}
+        >
+          {copy.addShipment}
+        </button>
+      </div>
       <div className="table-scroll">
         <table className="comparison-table">
           <thead>
@@ -321,7 +376,26 @@ function RawShipmentTable({
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td>{row.label}</td>
+                <td>
+                  {row.draft ? (
+                    <select
+                      aria-label={`${copy.addShipment} ${copy.weightBand}`}
+                      disabled={disabled}
+                      value={row.label}
+                      onChange={(event) =>
+                        onEdit(row.id, "label", event.target.value)
+                      }
+                    >
+                      {LABELS.map((label) => (
+                        <option key={label} value={label}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    row.label
+                  )}
+                </td>
                 <td>
                   <input
                     aria-label={`${row.label} ${copy.basisRawShipments}`}

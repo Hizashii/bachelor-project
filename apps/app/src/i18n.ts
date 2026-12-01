@@ -183,6 +183,9 @@ const localeCopy = {
     basisRawEconomyShare: "Rå andel økonomi",
     importBasis: "Importér fra Excel",
     saveBasis: "Gem grundlag",
+    basisInvalidRawData:
+      "Raadata skal have et helt antal forsendelser og en andel fra 0 til 100 %.",
+    addShipment: "Tilfoej forsendelse",
     weightBand: "Vægt",
     awardDone: "Udbuddet er tildelt.",
     award: "Tildel",
@@ -650,6 +653,9 @@ const localeCopy = {
     basisRawEconomyShare: "Raw economy share",
     importBasis: "Import from Excel",
     saveBasis: "Save basis",
+    basisInvalidRawData:
+      "Raw data must have a whole shipment count and an economy share from 0 to 100%.",
+    addShipment: "Add shipment",
     weightBand: "Weight",
     awardDone: "The tender has been awarded.",
     award: "Award",
