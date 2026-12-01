@@ -169,6 +169,34 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               </span>
             ) : null}
           </Field>
+          <Field label={copy.shipmentBasis} htmlFor="tender-shipment-basis">
+            <select
+              id="tender-shipment-basis"
+              value={values.shipmentBasis ?? ""}
+              aria-invalid={Boolean(fieldErrors.shipmentBasis)}
+              aria-describedby={
+                fieldErrors.shipmentBasis
+                  ? "tender-shipment-basis-error"
+                  : undefined
+              }
+              onChange={(event) =>
+                update(
+                  "shipmentBasis",
+                  event.target.value === "" ? null : event.target.value,
+                )
+              }
+            >
+              <option value="">{copy.chooseShipmentBasis}</option>
+              <option value="LDM">LDM</option>
+              <option value="CBM">CBM</option>
+              <option value="pallet">{copy.pallet}</option>
+            </select>
+            {fieldErrors.shipmentBasis ? (
+              <span className="field-error" id="tender-shipment-basis-error">
+                {fieldErrors.shipmentBasis}
+              </span>
+            ) : null}
+          </Field>
           <Field
             label={`${copy.deadline} (${copy.optional})`}
             htmlFor="tender-deadline"
@@ -236,6 +264,14 @@ function TenderField({
 function validate(values: TenderDraftValues, locale: Locale): FieldErrors {
   const required = locale === "da" ? "Udfyld feltet." : "Complete this field.";
   return {
+    ...(values.shipmentBasis
+      ? {}
+      : {
+          shipmentBasis:
+            locale === "da"
+              ? "Vaelg LDM, CBM eller pallet."
+              : "Choose LDM, CBM, or pallet.",
+        }),
     ...(values.name.trim() ? {} : { name: required }),
     ...(values.customerReference.trim() ? {} : { customerReference: required }),
     ...(values.displayTimeZone.trim() ? {} : { displayTimeZone: required }),
@@ -275,6 +311,7 @@ async function loadTender(
       displayTimeZone: result.tender.displayTimeZone,
       currency: result.tender.currency,
       deadlineUtc: result.tender.deadlineUtc,
+      shipmentBasis: result.tender.shipmentBasis,
     });
     setEtag(result.etag);
     setError(undefined);

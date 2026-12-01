@@ -18,6 +18,7 @@ import type {
   rateBasisSchema,
   serviceCoverageSchema,
   shipmentSchema,
+  shipmentBasisSchema,
   surchargeSchema,
   templateKindSchema,
   tenderDraftInputSchema,
@@ -50,6 +51,7 @@ export type CarrierCompany = z.infer<typeof carrierCompanySchema>;
 export type UserMembership = z.infer<typeof userMembershipSchema>;
 export type Invitation = z.infer<typeof invitationSchema>;
 export type Shipment = z.infer<typeof shipmentSchema>;
+export type ShipmentBasis = z.infer<typeof shipmentBasisSchema>;
 export type Tender = z.infer<typeof tenderSchema>;
 export type TenderDraftInput = z.infer<typeof tenderDraftInputSchema>;
 export type BidVersion = z.infer<typeof bidVersionSchema>;

@@ -8,7 +8,12 @@ export type TenderRecord = {
 
 export type TenderDraftValues = Pick<
   TenderDraftInput,
-  "name" | "customerReference" | "displayTimeZone" | "currency" | "deadlineUtc"
+  | "name"
+  | "customerReference"
+  | "displayTimeZone"
+  | "currency"
+  | "deadlineUtc"
+  | "shipmentBasis"
 >;
 
 export const emptyTenderDraft: TenderDraftValues = {
@@ -17,6 +22,7 @@ export const emptyTenderDraft: TenderDraftValues = {
   displayTimeZone: "",
   currency: "",
   deadlineUtc: null,
+  shipmentBasis: null,
 };
 
 export function draftInputOf(values: TenderDraftValues): TenderDraftInput {
@@ -28,6 +34,6 @@ export function draftInputOf(values: TenderDraftValues): TenderDraftInput {
     evaluation: null,
     shipmentTemplate: null,
     carrierRateTemplate: null,
-    shipmentBasis: null,
+    shipmentBasis: values.shipmentBasis,
   };
 }
