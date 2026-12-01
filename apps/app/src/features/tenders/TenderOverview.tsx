@@ -61,14 +61,12 @@ export function TenderOverview({
               {copy.tenderTemplateTab}
             </NavLink>
             {role === "carrier" ? null : (
-              <>
-                <NavLink
-                  className="button button-primary"
-                  to={`/tenders/${tender.id}/edit`}
-                >
-                  {copy.editTender}
-                </NavLink>
-              </>
+              <NavLink
+                className="button button-primary"
+                to={`/tenders/${tender.id}/edit`}
+              >
+                {copy.editTender}
+              </NavLink>
             )}
           </>
         }

@@ -9,8 +9,11 @@ import { getCopy } from "../../i18n";
 import {
   draftInputOf,
   emptyTenderDraft,
+  pickOption,
+  shipmentBases,
   type TenderDraftValues,
   type TenderRecord,
+  tenderCurrencies,
 } from "./tenderTypes";
 
 type TenderFormProps = { locale: Locale; tenderId?: string };
@@ -158,12 +161,12 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               onChange={(event) =>
                 update(
                   "currency",
-                  event.target.value as TenderDraftValues["currency"],
+                  pickOption(tenderCurrencies, event.target.value) ?? "",
                 )
               }
             >
               <option value="">{copy.chooseCurrency}</option>
-              {["EUR", "USD", "DKK"].map((currency) => (
+              {tenderCurrencies.map((currency) => (
                 <option key={currency} value={currency}>
                   {currency}
                 </option>
@@ -188,9 +191,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               onChange={(event) =>
                 update(
                   "shipmentBasis",
-                  event.target.value === ""
-                    ? null
-                    : (event.target.value as TenderDraftValues["shipmentBasis"]),
+                  pickOption(shipmentBases, event.target.value),
                 )
               }
             >

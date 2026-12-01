@@ -446,10 +446,6 @@ function VendorInput({
   );
 }
 
-function cellId(templateId: string, sheet: WorkbookSheet, address: string) {
-  return `${templateId}|${sheet.name}|${address}`;
-}
-
 function kindForCell(
   sheets: WorkbookSheet[],
   key: string,
