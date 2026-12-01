@@ -755,6 +755,29 @@
   padding: 0;
 }
 
+.price-zone-list {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.price-zone-heading {
+  align-items: center;
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  min-width: 28rem;
+  padding: var(--space-4) var(--space-5);
+}
+
+.price-zone-heading span {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
 .zone-header,
 .zone-row {
   align-items: center;

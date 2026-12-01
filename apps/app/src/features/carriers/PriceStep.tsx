@@ -1,4 +1,4 @@
-import { parseMinorUnits, type Tariff } from "@freight-desk/shared";
+import { parseMinorUnits, type Tariff, type TariffZone } from "@freight-desk/shared";
 import type { Copy } from "../../i18n";
 import { StepHeading } from "./StepHeading";
 import { type EditorState, rateKey } from "./tariffDraft.ts";
@@ -12,7 +12,6 @@ type KeyPress = {
 };
 
 const ARROW_STEP: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
-const MIN_RATE_COLUMN = "minmax(85px, 1fr)";
 
 // Arrow up and down move to the same column in the next row, like a spreadsheet.
 function moveFocus(event: KeyPress) {
@@ -43,8 +42,6 @@ export function PriceStep({
   unitLabel,
   dispatch,
 }: PriceStepProps) {
-  const zoneCount = Math.max(tariff.zones.length, 1);
-  const columns = `9.5rem repeat(${zoneCount}, ${MIN_RATE_COLUMN}) 5rem`;
   return (
     <section className="portal-step">
       <StepHeading
@@ -52,18 +49,63 @@ export function PriceStep({
         title={`${copy.pricesStep} ${unitLabel}`}
         hint={copy.pricesHint}
       />
-      <div className="price-card white-card">
-        <div
-          className="price-grid-row price-grid-header"
-          style={{ gridTemplateColumns: columns }}
-        >
-          <span>{copy.upTo}</span>
-          {tariff.zones.map((zone) => (
-            <span key={zone.id}>{zone.name}</span>
-          ))}
-          <span className="sr-only">{copy.removeRow}</span>
-        </div>
-        {tariff.brackets.map((bracket, rowIndex) => (
+      <div className="price-zone-list">
+        {tariff.zones.map((zone) => (
+          <ZonePriceCard
+            copy={copy}
+            key={zone.id}
+            state={state}
+            tariff={tariff}
+            zone={zone}
+            dispatch={dispatch}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type ZonePriceCardProps = {
+  copy: Copy;
+  state: EditorState;
+  tariff: Tariff;
+  zone: TariffZone;
+  dispatch: (action: EditorAction) => void;
+};
+
+function ZonePriceCard({
+  copy,
+  state,
+  tariff,
+  zone,
+  dispatch,
+}: ZonePriceCardProps) {
+  const brackets = zone.weightBrackets ?? tariff.brackets;
+  const limits = state.limitsByZone[zone.id] ?? state.limits;
+  const currency = zone.currency ?? tariff.currency;
+  const columns = "minmax(9.5rem, 1fr) minmax(9rem, 1fr) 5rem";
+
+  return (
+    <div className="price-card white-card">
+      <div className="price-zone-heading">
+        <strong>{zone.name}</strong>
+        <span>{currency}</span>
+      </div>
+      <div
+        className="price-grid-row price-grid-header"
+        style={{ gridTemplateColumns: columns }}
+      >
+        <span>{copy.upTo}</span>
+        <span>{currency}</span>
+        <span className="sr-only">{copy.removeRow}</span>
+      </div>
+      {brackets.map((bracket, rowIndex) => {
+        const key = rateKey(zone.id, rowIndex);
+        const text = state.rates[key] ?? "";
+        const invalid =
+          text.trim() !== "" && parseMinorUnits(text) === null;
+        const upperLimit = limits[rowIndex] ?? "";
+        return (
           <div
             className="price-grid-row"
             style={{ gridTemplateColumns: columns }}
@@ -73,63 +115,59 @@ export function PriceStep({
           >
             <input
               className="band-limit"
-              aria-label={`${copy.upTo} ${rowIndex + 1}`}
+              aria-label={`${zone.name} ${copy.upTo} ${rowIndex + 1}`}
               placeholder={copy.openEnded}
-              value={state.limits[rowIndex] ?? ""}
+              value={upperLimit}
               onChange={(event: InputChange) =>
                 dispatch({
                   type: "limit",
+                  zoneId: zone.id,
                   index: rowIndex,
                   value: event.currentTarget.value,
                 })
               }
             />
-            {tariff.zones.map((zone, colIndex) => {
-              const key = rateKey(zone.id, rowIndex);
-              const text = state.rates[key] ?? "";
-              const invalid =
-                text.trim() !== "" && parseMinorUnits(text) === null;
-              return (
-                <input
-                  key={zone.id}
-                  data-row={rowIndex}
-                  data-col={colIndex}
-                  aria-label={`${bracket.from}–${bracket.to ?? "∞"} ${zone.name}`}
-                  aria-invalid={invalid}
-                  className={invalid ? "cell-invalid" : ""}
-                  inputMode="decimal"
-                  value={text}
-                  onKeyDown={moveFocus}
-                  onChange={(event: InputChange) =>
-                    dispatch({
-                      type: "rate",
-                      key,
-                      value: event.currentTarget.value,
-                    })
-                  }
-                />
-              );
-            })}
+            <input
+              data-row={rowIndex}
+              data-col="0"
+              aria-label={`${zone.name} ${bracket.from}–${bracket.to ?? "∞"} ${currency}`}
+              aria-invalid={invalid}
+              className={invalid ? "cell-invalid" : ""}
+              inputMode="decimal"
+              value={text}
+              onKeyDown={moveFocus}
+              onChange={(event: InputChange) =>
+                dispatch({
+                  type: "rate",
+                  key,
+                  value: event.currentTarget.value,
+                })
+              }
+            />
             <button
               className="text-link"
               type="button"
-              disabled={tariff.brackets.length === 1}
+              disabled={brackets.length === 1}
               onClick={() =>
-                dispatch({ type: "removeBracket", index: rowIndex })
+                dispatch({
+                  type: "removeBracket",
+                  zoneId: zone.id,
+                  index: rowIndex,
+                })
               }
             >
               {copy.removeRow}
             </button>
           </div>
-        ))}
-        <button
-          className="button button-secondary add-row"
-          type="button"
-          onClick={() => dispatch({ type: "addBracket" })}
-        >
-          + {copy.addBracket}
-        </button>
-      </div>
-    </section>
+        );
+      })}
+      <button
+        className="button button-secondary add-row"
+        type="button"
+        onClick={() => dispatch({ type: "addBracket", zoneId: zone.id })}
+      >
+        + {copy.addBracket}
+      </button>
+    </div>
   );
 }
