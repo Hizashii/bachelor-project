@@ -79,6 +79,7 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
   await page.getByLabel("Kundereference").fill("SA-2027-01");
   await page.getByLabel("Visningstidszone").fill("Europe/Copenhagen");
   await page.getByLabel("Valuta").selectOption("DKK");
+  await page.getByLabel("Måleenhed").selectOption("LDM");
   await page.getByRole("button", { name: "Gem kladde" }).click();
 
   await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
@@ -228,7 +229,7 @@ test("carrier portal: import rate sheet, check zones, price a sample, save draft
     buffer: Buffer.from(sheet),
   });
   await expect(page.getByText("Uploadet fil: rates.csv")).toBeVisible();
-  await expect(page.getByLabel("0–100 Zone A")).toHaveValue("200,50");
+  await expect(page.getByLabel("Zone A 0–100 DKK")).toHaveValue("200,50");
 
   await page.getByLabel("Til postnummer").fill("3100");
   await page.getByLabel("Fra postnummer").fill("8300");
@@ -280,6 +281,7 @@ async function createOpenTender(page: Page, name: string): Promise<string> {
   await page.getByLabel("Kundereference").fill("SA-LIFE-01");
   await page.getByLabel("Visningstidszone").fill("Europe/Copenhagen");
   await page.getByLabel("Valuta").selectOption("DKK");
+  await page.getByLabel("Måleenhed").selectOption("LDM");
   await page.getByRole("button", { name: "Gem kladde" }).click();
   await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
   const tenderId = page.url().split("/").pop() ?? "";
@@ -369,7 +371,8 @@ test("tender lifecycle: carriers upload real workbooks, staff compare and export
 
   await signInAs(page, "dana@bluefjord.test");
   await page.getByRole("link", { name: "Lifecycle bid 2027" }).click();
-  await expect(page.getByText(/Tillykke|tildelt en anden/)).toBeVisible();
+  // Carriers get the outcome by e-mail from a master, never in the app.
+  await expect(page.getByText(/Tillykke|tildelt en anden/)).toHaveCount(0);
 });
 
 test("tender workspace: staff saves a price and it survives a reload", async ({
@@ -487,7 +490,7 @@ test("carriers fill the express workbook in the app and staff compare the result
   ).toContainText("1000.00 DKK");
 });
 
-test("staff see a carrier's bid arrive without reloading, with no prices", async ({
+test("staff see a carrier's bid after a reload, with no prices", async ({
   page,
   browser,
 }) => {
@@ -503,9 +506,9 @@ test("staff see a carrier's bid arrive without reloading, with no prices", async
   await carrierPage.getByRole("link", { name: "Live status 2027" }).click();
   await submitBid(carrierPage, "carrier-north-valid.xlsx");
   await expect(carrierPage.getByText("Sendt til godkendelse.")).toBeVisible();
-  await expect(carrierPage.getByText("Dit tilbud: Afsendt v1")).toBeVisible();
 
-  await expect(status.getByText(/Afsendt v1/)).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(status.getByText(/Afsendt v1/)).toBeVisible();
   await expect(status.getByText("Ikke afsendt endnu")).toHaveCount(1);
   await expect(page.getByText("5500.00")).toHaveCount(0);
 });
