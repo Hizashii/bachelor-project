@@ -274,6 +274,40 @@ describe("tariff validation", () => {
     expect(codes).toContain("missing_rate");
     expect(codes).toContain("bracket_gap_or_overlap");
   });
+
+  it("validates kilo coverage independently for each zone", () => {
+    const base = makeTariff("per_100kg");
+    const result = validateTariff({
+      ...base,
+      zones: [
+        {
+          ...base.zones[0]!,
+          weightBrackets: [
+            { from: 0, to: 100 },
+            { from: 110, to: null },
+          ],
+        },
+        {
+          ...base.zones[1]!,
+          weightBrackets: [
+            { from: 0, to: 100 },
+            { from: 50, to: null },
+          ],
+        },
+      ],
+      rates: [
+        { zoneId: "z1", bracketIndex: 0, amountMinor: 20_000 },
+        { zoneId: "z1", bracketIndex: 1, amountMinor: 15_000 },
+        { zoneId: "z2", bracketIndex: 0, amountMinor: 30_000 },
+        { zoneId: "z2", bracketIndex: 1, amountMinor: 25_000 },
+      ],
+    });
+    expect(
+      result.errors
+        .filter((error) => error.code === "bracket_gap_or_overlap")
+        .map((error) => error.zoneId),
+    ).toEqual(["z1", "z2"]);
+  });
 });
 
 describe("versions and permissions", () => {

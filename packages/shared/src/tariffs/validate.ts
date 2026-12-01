@@ -14,12 +14,12 @@ export type TariffError =
   | ZoneProblem
   | { code: "no_zones" }
   | { code: "empty_zone"; zoneId: string }
-  | { code: "no_brackets" }
-  | { code: "bracket_must_start_at_zero" }
-  | { code: "bracket_gap_or_overlap"; bracketIndex: number }
-  | { code: "bracket_not_increasing"; bracketIndex: number }
+  | { code: "no_brackets"; zoneId?: string }
+  | { code: "bracket_must_start_at_zero"; zoneId?: string }
+  | { code: "bracket_gap_or_overlap"; bracketIndex: number; zoneId?: string }
+  | { code: "bracket_not_increasing"; bracketIndex: number; zoneId?: string }
   | { code: "duplicate_rate"; zoneId: string; bracketIndex: number }
-  | { code: "bracket_open_end_not_last"; bracketIndex: number }
+  | { code: "bracket_open_end_not_last"; bracketIndex: number; zoneId?: string }
   | { code: "missing_rate"; zoneId: string; bracketIndex: number }
   | { code: "rate_for_unknown_cell"; zoneId: string; bracketIndex: number }
   | { code: "dates_reversed" }
@@ -68,22 +68,49 @@ function zoneErrors(tariff: Tariff): TariffError[] {
 }
 
 function bracketErrors(tariff: Tariff): TariffError[] {
-  const { brackets } = tariff;
-  if (brackets.length === 0) return [{ code: "no_brackets" }];
+  const zones = tariff.zones.length > 0 ? tariff.zones : [undefined];
+  return zones.flatMap((zone) =>
+    bracketErrorsFor(zone?.weightBrackets ?? tariff.brackets, zone?.id),
+  );
+}
+
+function bracketErrorsFor(
+  brackets: Tariff["brackets"],
+  zoneId?: string,
+): TariffError[] {
+  if (brackets.length === 0) {
+    return [{ code: "no_brackets", ...(zoneId ? { zoneId } : {}) }];
+  }
   const errors: TariffError[] = [];
-  if (brackets[0]?.from !== 0)
-    errors.push({ code: "bracket_must_start_at_zero" });
+  if (brackets[0]?.from !== 0) {
+    errors.push({
+      code: "bracket_must_start_at_zero",
+      ...(zoneId ? { zoneId } : {}),
+    });
+  }
   brackets.forEach((bracket, index) => {
     const previous = brackets[index - 1];
     if (previous && previous.to !== bracket.from) {
-      errors.push({ code: "bracket_gap_or_overlap", bracketIndex: index });
+      errors.push({
+        code: "bracket_gap_or_overlap",
+        bracketIndex: index,
+        ...(zoneId ? { zoneId } : {}),
+      });
     }
     if (bracket.to !== null && bracket.to <= bracket.from) {
-      errors.push({ code: "bracket_not_increasing", bracketIndex: index });
+      errors.push({
+        code: "bracket_not_increasing",
+        bracketIndex: index,
+        ...(zoneId ? { zoneId } : {}),
+      });
     }
     const isLast = index === brackets.length - 1;
     if (bracket.to === null && !isLast) {
-      errors.push({ code: "bracket_open_end_not_last", bracketIndex: index });
+      errors.push({
+        code: "bracket_open_end_not_last",
+        bracketIndex: index,
+        ...(zoneId ? { zoneId } : {}),
+      });
     }
   });
   return errors;
@@ -92,7 +119,8 @@ function bracketErrors(tariff: Tariff): TariffError[] {
 function rateErrors(tariff: Tariff): TariffError[] {
   const errors: TariffError[] = [];
   for (const zone of tariff.zones) {
-    tariff.brackets.forEach((_, bracketIndex) => {
+    const brackets = zone.weightBrackets ?? tariff.brackets;
+    brackets.forEach((_, bracketIndex) => {
       const rate = tariff.rates.find(
         (r) => r.zoneId === zone.id && r.bracketIndex === bracketIndex,
       );
@@ -112,8 +140,11 @@ function rateErrors(tariff: Tariff): TariffError[] {
       });
     }
     seen.add(cell);
-    const knownZone = tariff.zones.some((zone) => zone.id === rate.zoneId);
-    if (!knownZone || rate.bracketIndex >= tariff.brackets.length) {
+    const knownZone = tariff.zones.find((zone) => zone.id === rate.zoneId);
+    const bracketCount = knownZone
+      ? (knownZone.weightBrackets ?? tariff.brackets).length
+      : tariff.brackets.length;
+    if (!knownZone || rate.bracketIndex >= bracketCount) {
       errors.push({
         code: "rate_for_unknown_cell",
         zoneId: rate.zoneId,
