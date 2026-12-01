@@ -14,6 +14,7 @@ import {
   quantitySchema,
   rateBandSchema,
   serviceCoverageSchema,
+  shipmentBasisSchema,
   surchargeSchema,
   tenderStatusSchema,
   timeZoneSchema,
@@ -114,7 +115,7 @@ export const tenderSchema = z
     evaluation: evaluationSchema.nullable(),
     shipmentTemplate: excelTemplateSchema.nullable(),
     carrierRateTemplate: excelTemplateSchema.nullable(),
-    shipmentBasis: z.string().min(1).nullable(),
+    shipmentBasis: shipmentBasisSchema.nullable(),
     invitedCarrierCompanyIds: z.array(entityIdSchema),
     createdAtUtc: utcDateTimeSchema,
     updatedAtUtc: utcDateTimeSchema,
@@ -140,7 +141,7 @@ export const tenderDraftInputSchema = z
     evaluation: evaluationSchema.nullable().optional(),
     shipmentTemplate: excelTemplateSchema.nullable().optional(),
     carrierRateTemplate: excelTemplateSchema.nullable().optional(),
-    shipmentBasis: z.string().trim().min(1).max(200).nullable().optional(),
+    shipmentBasis: shipmentBasisSchema.nullable().optional(),
   })
   .strict();
 

@@ -6,6 +6,7 @@ import {
   offerStateSchema,
   postcodeRangeSchema,
   rateBandSchema,
+  shipmentBasisSchema,
   tenderDraftInputSchema,
   tenderStatusSchema,
   userMembershipSchema,
@@ -91,5 +92,12 @@ describe("business schemas", () => {
     });
     expect(parsed.deadlineUtc).toBeUndefined();
     expect(parsed.vatRateBasisPoints).toBe(0);
+  });
+
+  it("restricts tender measurement basis to LDM, CBM, or pallet", () => {
+    for (const value of ["LDM", "CBM", "pallet"]) {
+      expect(shipmentBasisSchema.safeParse(value).success).toBe(true);
+    }
+    expect(shipmentBasisSchema.safeParse("kg").success).toBe(false);
   });
 });
