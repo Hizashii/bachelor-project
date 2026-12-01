@@ -11,6 +11,12 @@ export type CarrierOrganisation = {
   status: "active" | "suspended" | "archived";
 };
 
+export type CarrierContact = {
+  organisationId: string;
+  name: string;
+  email: string;
+};
+
 export type NewUser = {
   email: string;
   displayName: string;
@@ -64,6 +70,34 @@ export class Accounts {
         organisationId: carrier.id,
         name: carrier.displayName,
       }));
+  }
+
+  async activeCarrierContacts(): Promise<CarrierContact[]> {
+    const { rows } = await this.database.query<{
+      organisation_id: string;
+      display_name: string;
+      email: string;
+    }>(
+      `SELECT DISTINCT ON (o.id)
+              o.id AS organisation_id, o.display_name, u.email
+       FROM organizations o
+       JOIN organization_memberships m
+         ON m.carrier_company_id = o.id
+        AND m.carrier_company_kind = 'carrier'
+        AND m.role = 'carrier'
+        AND m.status = 'active'
+       JOIN user_accounts u ON u.id = m.user_account_id
+       WHERE o.kind = 'carrier'
+         AND o.status = 'active'
+         AND u.status = 'active'
+         AND u.email IS NOT NULL
+       ORDER BY o.id, u.email`,
+    );
+    return rows.map((row) => ({
+      organisationId: row.organisation_id,
+      name: row.display_name,
+      email: row.email,
+    }));
   }
 
   async createCarrier(legalName: string, displayName: string) {

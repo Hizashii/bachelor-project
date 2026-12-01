@@ -15,6 +15,7 @@ import type { FreightDependencies } from "./routes.ts";
 export function createFreightServices(
   storage: StorageAdapter,
   listCarriers: FreightDependencies["listCarriers"],
+  listCarrierContacts: FreightDependencies["listCarrierContacts"],
 ): FreightDependencies {
   const documents = new Documents(storage);
   const imports = new ImportService({ documents, permissions });
@@ -23,6 +24,7 @@ export function createFreightServices(
   const bids = new BidService({ documents, permissions, tenders });
   return {
     listCarriers,
+    listCarrierContacts,
     imports,
     library: new ImportLibrary(imports, documents),
     tariffs,

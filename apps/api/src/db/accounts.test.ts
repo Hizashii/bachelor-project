@@ -56,6 +56,13 @@ describe.skipIf(!testDatabaseUrl)("accounts in PostgreSQL", () => {
     expect(await accounts.activeCarriers()).toEqual([
       { organisationId: carrier.id, name: "Blue Fjord" },
     ]);
+    expect(await accounts.activeCarrierContacts()).toEqual([
+      {
+        organisationId: carrier.id,
+        name: "Blue Fjord",
+        email: "driver@bluefjord.test",
+      },
+    ]);
   });
 
   it("makes a suspended user or a suspended carrier company inactive at once", async () => {

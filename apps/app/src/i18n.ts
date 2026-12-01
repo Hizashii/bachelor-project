@@ -43,6 +43,13 @@ const localeCopy = {
     feedbackByEmail: "Feedback sendes pr. e-mail",
     feedbackByEmailDetail:
       "Udbudsmasteren sender resultat og feedback direkte til transportørens e-mail.",
+    feedbackEmailNote:
+      "Vælg en transportør og åbn en e-mail i masterkontoens mailprogram.",
+    feedbackRecipient: "Transportør",
+    feedbackSubject: "Emne",
+    feedbackMessage: "Feedback",
+    openEmail: "Åbn e-mail",
+    noCarrierEmail: "Ingen inviteret transportør har en aktiv e-mailadresse.",
     chooseCurrency: "Vælg valuta",
     shipmentBasis: "Måleenhed",
     chooseShipmentBasis: "Vælg måleenhed",
@@ -539,6 +546,13 @@ const localeCopy = {
     feedbackByEmail: "Feedback is sent by email",
     feedbackByEmailDetail:
       "The tender master sends the result and feedback directly to the carrier by email.",
+    feedbackEmailNote:
+      "Choose a carrier and open an email in the master account's mail client.",
+    feedbackRecipient: "Carrier",
+    feedbackSubject: "Subject",
+    feedbackMessage: "Feedback",
+    openEmail: "Open email",
+    noCarrierEmail: "No invited carrier has an active email address.",
     chooseCurrency: "Choose currency",
     shipmentBasis: "Measurement basis",
     chooseShipmentBasis: "Choose measurement basis",
