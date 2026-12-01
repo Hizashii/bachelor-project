@@ -7,6 +7,7 @@ import {
   postcodeRangeSchema,
   rateBandSchema,
   shipmentBasisSchema,
+  tenderCurrencySchema,
   tenderDraftInputSchema,
   tenderStatusSchema,
   userMembershipSchema,
@@ -99,5 +100,12 @@ describe("business schemas", () => {
       expect(shipmentBasisSchema.safeParse(value).success).toBe(true);
     }
     expect(shipmentBasisSchema.safeParse("kg").success).toBe(false);
+  });
+
+  it("restricts tender currency to EUR, USD, or DKK", () => {
+    for (const value of ["EUR", "USD", "DKK"]) {
+      expect(tenderCurrencySchema.safeParse(value).success).toBe(true);
+    }
+    expect(tenderCurrencySchema.safeParse("SEK").success).toBe(false);
   });
 });

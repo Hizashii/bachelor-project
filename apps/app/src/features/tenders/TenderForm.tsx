@@ -157,7 +157,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               onChange={(event) => update("currency", event.target.value)}
             >
               <option value="">{copy.chooseCurrency}</option>
-              {["DKK", "EUR", "SEK", "NOK", "GBP", "USD"].map((currency) => (
+              {["EUR", "USD", "DKK"].map((currency) => (
                 <option key={currency} value={currency}>
                   {currency}
                 </option>

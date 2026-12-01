@@ -40,6 +40,15 @@ describe("price template workbook reader", () => {
     });
   });
 
+  it("uses the currency selected on the tender", async () => {
+    const result = await parsePriceTemplateWorkbook(
+      await workbookBuffer(),
+      "Carrier A",
+      "EUR",
+    );
+    expect(result.currency).toBe("EUR");
+  });
+
   it("rejects a country sheet with a missing rate", async () => {
     await expect(
       parsePriceTemplateWorkbook(await workbookBuffer(Number.NaN)),

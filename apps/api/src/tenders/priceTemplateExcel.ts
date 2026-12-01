@@ -22,6 +22,7 @@ export class PriceTemplateWorkbookError extends Error {}
 export async function parsePriceTemplateWorkbook(
   input: ExcelWorkbookInput,
   fallbackVendorName = "Unnamed carrier",
+  currency = "DKK",
 ): Promise<PriceTemplate> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(input);
@@ -34,7 +35,7 @@ export async function parsePriceTemplateWorkbook(
     throw new PriceTemplateWorkbookError("No DK country sheets were found.");
   }
   const vendorName = readVendorName(workbook) ?? fallbackVendorName;
-  return { vendorName, currency: "DKK", countries };
+  return { vendorName, currency, countries };
 }
 
 function parseCountrySheet(
