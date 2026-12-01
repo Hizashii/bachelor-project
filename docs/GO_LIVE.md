@@ -5,6 +5,41 @@ saving files in SharePoint. Nothing here has been run against a real Microsoft t
 tested with a stand-in for SharePoint and a real PostgreSQL. `npm run check:setup` tells you which
 part of the real set-up is still missing.
 
+## 0. Hosting on Azure (once)
+
+Needs an Azure subscription and `az login`. This creates a registry, a PostgreSQL server, a small
+file disk and the app, all in West Europe (about 20 to 30 euro a month, mostly the database).
+Files are kept on the disk until the client's SharePoint is connected (section 1 onward).
+
+```
+az group create -n freightdesk-rg -l westeurope
+az deployment group create -g freightdesk-rg -f infra/main.bicep -p databasePassword=<letters and digits only>
+```
+
+The output shows the address, the registry name and the app name. The app runs a placeholder page
+until the first deploy. Let GitHub deploy without any stored password:
+
+```
+$sub = az account show --query id -o tsv
+$client = az ad app create --display-name freightdesk-deploy --query appId -o tsv
+az ad sp create --id $client
+az role assignment create --assignee $client --role Contributor --scope /subscriptions/$sub/resourceGroups/freightdesk-rg
+az ad app federated-credential create --id $client --parameters '{"name":"github-production","issuer":"https://token.actions.githubusercontent.com","subject":"repo:Hizashii/bachelor-project:environment:production","audiences":["api://AzureADTokenExchange"]}'
+```
+
+In GitHub, create the environment `production` (add yourself as required reviewer) and these
+variables: `AZURE_CLIENT_ID` (`$client`), `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`,
+`AZURE_RESOURCE_GROUP` (`freightdesk-rg`), `AZURE_REGISTRY` (registry name from the output) and
+`AZURE_APP` (`freightdesk`). Then run the **Deploy** workflow from the Actions tab. It builds the
+image, switches the app to it and checks `/health`. Create the first user with:
+
+```
+az containerapp exec -g freightdesk-rg -n freightdesk --command "node --experimental-strip-types apps/api/src/scripts/createAdmin.ts boss@client.com 'Full Name'"
+```
+
+To save money when nobody uses the system, stop the database with
+`az postgres flexible-server stop` (Azure starts it again after 7 days).
+
 ## 1. What you create in Microsoft Entra (the client's tenant)
 
 One **app registration** for storage:
