@@ -2,7 +2,7 @@
 // This file does not read Excel files; the API maps workbook cells into this model.
 
 import { z } from "zod";
-import { deliveryTypeSchema } from "./schemas/business-primitives.ts";
+import type { deliveryTypeSchema } from "./schemas/business-primitives.ts";
 
 const COUNTRY_CODE = /^[A-Z]{2}$/;
 const MAX_BASIS_POINTS = 10_000;

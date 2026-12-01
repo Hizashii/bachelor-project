@@ -160,7 +160,13 @@ describe("shipment basis", () => {
           },
         ],
         first.revision,
-        [{ ...rawShipments[0]!, numberOfShipments: 8, economyShareBasisPoints: 2_501 }],
+        [
+          {
+            ...rawShipments[0]!,
+            numberOfShipments: 8,
+            economyShareBasisPoints: 2_501,
+          },
+        ],
       ),
     ).rejects.toThrow(/Only a master account/);
   });
