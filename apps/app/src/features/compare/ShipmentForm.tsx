@@ -132,9 +132,7 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
           className="button button-primary"
           type="button"
           disabled={busy}
-          onClick={() =>
-            onCompare(shipmentOf(fields), fields.currency)
-          }
+          onClick={() => onCompare(shipmentOf(fields), fields.currency)}
         >
           {busy ? copy.comparing : copy.runComparison}
         </button>
@@ -144,10 +142,7 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
   );
 }
 
-function quantityLabel(
-  measurement: ComparisonMeasurement,
-  copy: Copy,
-): string {
+function quantityLabel(measurement: ComparisonMeasurement, copy: Copy): string {
   return {
     kg: copy.calcWeight,
     pallet: copy.calcPallets,
