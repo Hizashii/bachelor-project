@@ -4,14 +4,13 @@ import { ActionBar, Field } from "../../components/OperationalUI";
 import type { Copy } from "../../i18n";
 
 type InputChange = { currentTarget: HTMLInputElement };
-type Fields = {
+export type ComparisonMeasurement = "kg" | "pallet" | "ldm" | "cbm";
+export type ComparisonFields = {
   origin: string;
   destination: string;
   date: string;
-  weight: string;
-  pallets: string;
-  ldm: string;
-  cbm: string;
+  measurement: ComparisonMeasurement;
+  quantity: string;
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -23,6 +22,19 @@ function toNumber(text: string): number | null {
     : null;
 }
 
+export function shipmentOf(fields: ComparisonFields): PriceShipment {
+  const quantity = toNumber(fields.quantity);
+  return {
+    originPostcode: fields.origin.trim() || null,
+    destinationPostcode: fields.destination.trim() || null,
+    date: fields.date,
+    weightKg: fields.measurement === "kg" ? quantity : null,
+    pallets: fields.measurement === "pallet" ? quantity : null,
+    loadingMeters: fields.measurement === "ldm" ? quantity : null,
+    cubicMeters: fields.measurement === "cbm" ? quantity : null,
+  };
+}
+
 type ShipmentFormProps = {
   copy: Copy;
   busy: boolean;
@@ -30,16 +42,18 @@ type ShipmentFormProps = {
 };
 
 export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
-  const [fields, setFields] = useState<Fields>({
+  const [fields, setFields] = useState<ComparisonFields>({
     origin: "",
     destination: "",
     date: today(),
-    weight: "",
-    pallets: "",
-    ldm: "",
-    cbm: "",
+    measurement: "kg",
+    quantity: "",
   });
-  const field = (name: keyof Fields, label: string, type = "text") => (
+  const field = (
+    name: "origin" | "destination" | "date",
+    label: string,
+    type = "text",
+  ) => (
     <Field label={label} htmlFor={`shipment-${name}`}>
       <input
         id={`shipment-${name}`}
@@ -63,10 +77,36 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
         {field("origin", copy.originPostcode)}
         {field("destination", copy.destinationPostcode)}
         {field("date", copy.collectionDate, "date")}
-        {field("weight", copy.calcWeight)}
-        {field("pallets", copy.calcPallets)}
-        {field("ldm", copy.calcLdm)}
-        {field("cbm", copy.calcCbm)}
+        <Field label={copy.compareMeasurement} htmlFor="shipment-measurement">
+          <select
+            id="shipment-measurement"
+            value={fields.measurement}
+            onChange={(event) =>
+              setFields({
+                ...fields,
+                measurement: event.currentTarget.value as ComparisonMeasurement,
+              })
+            }
+          >
+            <option value="kg">{copy.calcWeight}</option>
+            <option value="pallet">{copy.calcPallets}</option>
+            <option value="ldm">{copy.calcLdm}</option>
+            <option value="cbm">{copy.calcCbm}</option>
+          </select>
+        </Field>
+        <Field
+          label={quantityLabel(fields.measurement, copy)}
+          htmlFor="shipment-quantity"
+        >
+          <input
+            id="shipment-quantity"
+            value={fields.quantity}
+            inputMode="decimal"
+            onChange={(event: InputChange) =>
+              setFields({ ...fields, quantity: event.currentTarget.value })
+            }
+          />
+        </Field>
       </div>
       <ActionBar>
         <button
@@ -74,15 +114,7 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
           type="button"
           disabled={busy}
           onClick={() =>
-            onCompare({
-              originPostcode: fields.origin.trim() || null,
-              destinationPostcode: fields.destination.trim() || null,
-              date: fields.date,
-              weightKg: toNumber(fields.weight),
-              pallets: toNumber(fields.pallets),
-              loadingMeters: toNumber(fields.ldm),
-              cubicMeters: toNumber(fields.cbm),
-            })
+            onCompare(shipmentOf(fields))
           }
         >
           {busy ? copy.comparing : copy.runComparison}
@@ -90,4 +122,16 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
       </ActionBar>
     </section>
   );
+}
+
+function quantityLabel(
+  measurement: ComparisonMeasurement,
+  copy: Copy,
+): string {
+  return {
+    kg: copy.calcWeight,
+    pallet: copy.calcPallets,
+    ldm: copy.calcLdm,
+    cbm: copy.calcCbm,
+  }[measurement];
 }
