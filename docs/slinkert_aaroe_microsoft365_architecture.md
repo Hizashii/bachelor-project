@@ -11,7 +11,7 @@ services or adapters already exist.
 | --- | --- | --- |
 | Public site | Astro static site in `apps/site` | Independent presentation surface; no product data access |
 | Product UI | React 19, Vite and React Router in `apps/app` | `/tenders` is the role-aware landing route; `/upload`, `/compare`, `/files` and `/carriers` remain supporting routes |
-| Client data | Component state and same-origin API calls | Freight data is not stored in browser storage; the tender landing is empty until tender services exist |
+| Client data | Component state and same-origin API calls | Freight data is not stored in browser storage; tender data is loaded through guarded API routes |
 | API | Fastify routes in `apps/api/src` | Auth, freight, file and admin routes run behind session, CSRF, Origin and role checks |
 | Authentication | E-mail/password service in `apps/api/src/auth` | Argon2id password hashes, PostgreSQL sessions, invitations, resets and lockout are implemented |
 | Persistence | PostgreSQL metadata plus storage adapters | PostgreSQL stores identity and organisation metadata only; local and SharePoint adapters store files |
@@ -24,10 +24,10 @@ the storage and import routes. Invoice and calculator destinations are not
 implemented and are not shown in primary navigation. TanStack Query is installed
 for the future API boundary but is not currently used.
 
-No duplicated production service was found. The next tender work must connect
-the empty `/tenders` screen to a read-only tender service before adding create
-or invitation actions. Shared schemas remain data contracts; they are not
-implemented tender services.
+No duplicated production service was found. Tender creation, invitations,
+sealed bids, round notices, comparison and awards use the guarded tender
+services. Shared schemas remain data contracts and the tender API remains the
+authorization boundary.
 
 ## Target runtime boundary
 
@@ -92,9 +92,9 @@ the configured adapter through the API.
 
 `apps/app` owns routes, loading/error/empty presentation and user interaction.
 It may use TanStack Query for API state, but it must not hold Graph credentials
-or make authorization decisions based on local storage. The tender landing
-remains empty until a tender API is connected. Synthetic records stay isolated
-to automated fixtures.
+or make authorization decisions based on local storage. Tender screens load
+through guarded API routes. Synthetic records stay isolated to automated
+fixtures.
 
 ## Data residency and migration boundary
 
@@ -137,7 +137,8 @@ meet the Astro version's minimum before the full build can pass.
 ## Next implementation sequence
 
 1. Confirm the SharePoint tenant/app registration and `Sites.Selected` scope.
-2. Add read-only tender queries with invitation filtering from the session.
-3. Add validated import/export jobs for the approved Excel templates.
+2. Add validated import/export jobs for the approved Excel templates.
+3. Configure an outbound email provider if server-side delivery is required;
+   the local feedback workflow currently opens the master's mail client.
 4. Implement calculator and invoice checking only after their data contracts
    and retention rules are approved.

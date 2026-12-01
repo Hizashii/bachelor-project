@@ -28,6 +28,7 @@ OfferState: draft | submitted | superseded | withdrawn
 PricingUnit: kg | pallets | CBM | LDM | packages
 RateBasis: per_shipment | per_kg | per_100kg | per_pallet | per_cbm | per_ldm | per_package
 VatTreatment: included | excluded | zero_rated | reverse_charge | not_applicable
+DeliveryType: express | economy
 TemplateKind: shipment | carrier_rate | award
 ```
 
@@ -43,6 +44,8 @@ The consultancy-owned request for carrier prices.
 | `status` | TenderStatus | Follows the lifecycle in BUSINESS_RULES.md |
 | `ownerUserId` | UUID | Consultant or master |
 | `deadlineUtc` | Timestamp | Required when open |
+| `roundNumber` | Positive integer | Displayed to invited carriers; defaults to 1 |
+| `deliveryType` | `express \| economy \| null` | Selected comparison mode; null preserves weighted legacy behavior |
 | `customerTimeZone` | IANA time-zone text | Used only for display |
 | `currency` | ISO currency code | Tender comparison currency |
 | `vatTreatment` | VatTreatment | Stored with the tender |

@@ -48,12 +48,18 @@ Download-only results stay in a temporary server folder and are removed after
 `IMPORT_MAX_CONCURRENT_JOBS` (2), `IMPORT_MAX_ATTEMPTS` (3), `IMPORT_RETENTION_MINUTES` (30).
 Uploads are also capped by `MAX_UPLOAD_BYTES`.
 
-## Still open
+## Current tender workflow status
 
-- Tender listing, creation, invitations, bids and awards are not implemented yet. The
-  `/tenders` screen is an honest empty landing surface until those services exist.
-- Local storage is the development adapter. Nothing has been tested against a real
-  Microsoft 365 tenant yet.
+Tender listing, creation, invitations, sealed bid submission, round notices,
+comparison and awards are implemented behind the tender-scoped permission
+boundary. Carriers do not receive live bid-status polling or in-app award
+feedback. A master can prepare one feedback email per invited carrier after a
+round closes; the current local workflow opens the master's mail client rather
+than claiming that an external provider delivered the message.
+
+Local storage is the development adapter. Nothing has been tested against a
+real Microsoft 365 tenant yet, and no outbound email provider is configured by
+the repository.
 
 ## Pricing rules that need customer approval
 
