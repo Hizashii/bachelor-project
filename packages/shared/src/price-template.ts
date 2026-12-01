@@ -48,8 +48,7 @@ export const priceTemplateCountrySchema = z
         const next = bands[right];
         if (!next) continue;
         const overlaps =
-          current.band.toKg === null ||
-          next.band.fromKg < current.band.toKg;
+          current.band.toKg === null || next.band.fromKg < current.band.toKg;
         if (!overlaps) break;
         context.addIssue({
           code: "custom",

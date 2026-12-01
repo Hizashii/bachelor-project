@@ -143,7 +143,7 @@ function removeBracket(
     rates[`${rateZoneId}|${at > index ? at - 1 : at}`] = value;
   }
   const limits = zoneId
-    ? state.limitsByZone[zoneId] ?? state.limits
+    ? (state.limitsByZone[zoneId] ?? state.limits)
     : state.limits;
   const nextLimits = limits.filter((_, i) => i !== index);
   return {

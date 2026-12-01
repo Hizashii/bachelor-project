@@ -74,7 +74,8 @@ function toCountries(grid: Grid): Country[] {
         label,
         numberOfShipments: Number(row.shipments),
         economyShareBasisPoints: Math.round(
-          parseDecimal(row.percent || DEFAULT_PERCENT) * BASIS_POINTS_PER_PERCENT,
+          parseDecimal(row.percent || DEFAULT_PERCENT) *
+            BASIS_POINTS_PER_PERCENT,
         ),
       })),
   }));
@@ -109,7 +110,10 @@ function rawRowsOf(
 function rawShipmentsOf(rows: RawRowState[]): RawShipment[] {
   return rows
     .filter(
-      (row) => row.label.trim() !== "" && row.shipments.trim() !== "" && row.percent.trim() !== "",
+      (row) =>
+        row.label.trim() !== "" &&
+        row.shipments.trim() !== "" &&
+        row.percent.trim() !== "",
     )
     .map((row) => ({
       id: row.id,
@@ -191,7 +195,9 @@ export function ShipmentBasisPanel({
 
   function editRaw(id: string, key: RawEditKey, value: string) {
     setRawRows((currentRows) =>
-      currentRows.map((row) => (row.id === id ? { ...row, [key]: value } : row)),
+      currentRows.map((row) =>
+        row.id === id ? { ...row, [key]: value } : row,
+      ),
     );
     setGrid((currentGrid) => {
       if (key === "label") return currentGrid;
@@ -206,7 +212,9 @@ export function ShipmentBasisPanel({
           ...currentRows,
           [raw.label]: {
             ...gridRow,
-            ...(key === "shipments" ? { shipments: value } : { percent: value }),
+            ...(key === "shipments"
+              ? { shipments: value }
+              : { percent: value }),
           },
         },
       };

@@ -3,8 +3,8 @@
 
 import type { PriceShipment } from "@freight-desk/shared";
 import { useState } from "react";
-import { fetchCarriers, priceCarriers } from "./compareApi";
 import type { ComparisonCurrency } from "./compareApi";
+import { fetchCarriers, priceCarriers } from "./compareApi";
 import type { OfferLine } from "./OfferTable";
 import { noReliabilityData, type ReliabilityProvider } from "./reliability";
 
