@@ -8,6 +8,7 @@ import {
   type PriceShipment,
   priceTemplateShipmentSchema,
   tariffSchema,
+  tenderCurrencySchema,
   tenderDraftInputSchema,
   tenderStatusSchema,
 } from "@freight-desk/shared";
@@ -105,6 +106,7 @@ const compareBody = z
       .array(z.object({ organisationId: z.string() }).strict())
       .max(50),
     shipment: shipmentSchema,
+    currency: tenderCurrencySchema.default("DKK"),
   })
   .strict();
 const tenderQuery = z
@@ -625,6 +627,7 @@ function registerTariffRoutes(
         context,
         body.carriers,
         body.shipment satisfies PriceShipment,
+        body.currency,
       );
     }),
   );

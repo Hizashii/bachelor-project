@@ -10,6 +10,8 @@ export type ComparableCarrier = {
   name: string;
 };
 
+export type ComparisonCurrency = "USD" | "DKK" | "EUR";
+
 export type CarrierPrice = {
   organisationId: string;
   result:
@@ -26,9 +28,11 @@ export function fetchCarriers() {
 export function priceCarriers(
   carriers: ComparableCarrier[],
   shipment: PriceShipment,
+  currency: ComparisonCurrency,
 ) {
   return postJson<CarrierPrice[]>("/api/pricing/compare", {
     carriers: carriers.map(({ organisationId }) => ({ organisationId })),
     shipment,
+    currency,
   });
 }

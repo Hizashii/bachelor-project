@@ -19,6 +19,7 @@ const failureText: Record<PriceFailure, keyof Copy> = {
   restriction_exceeded: "calcRestriction_exceeded",
   no_bracket: "calcNo_bracket",
   missing_rate: "calcMissing_rate",
+  currency_mismatch: "calcCurrency_mismatch",
 };
 
 export function cheapestTotal(lines: readonly OfferLine[]): number | null {

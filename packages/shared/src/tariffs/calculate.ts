@@ -35,7 +35,8 @@ export type PriceFailure =
   | "missing_quantity"
   | "restriction_exceeded"
   | "no_bracket"
-  | "missing_rate";
+  | "missing_rate"
+  | "currency_mismatch";
 
 export type PriceResult =
   | {

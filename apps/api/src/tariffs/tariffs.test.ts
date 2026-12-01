@@ -98,6 +98,25 @@ describe("tariff workflow", () => {
       status: "priced",
       totalMinor: 50_000,
     });
+
+    const [differentCurrency] = await pricing.priceCarriers(
+      staff,
+      [{ organisationId: "carrier-a" }],
+      {
+        originPostcode: "8300",
+        destinationPostcode: "2680",
+        date: "2026-03-05",
+        weightKg: 250,
+        pallets: null,
+        loadingMeters: null,
+        cubicMeters: null,
+      },
+      "EUR",
+    );
+    expect(differentCurrency?.result).toMatchObject({
+      status: "unpriced",
+      reason: "currency_mismatch",
+    });
   });
 
   it("refuses to submit an incomplete tariff", async () => {
