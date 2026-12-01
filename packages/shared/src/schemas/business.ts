@@ -4,7 +4,6 @@ import { z } from "zod";
 import { priceTemplateSchema } from "../price-template.ts";
 import {
   basisPointsSchema,
-  currencyCodeSchema,
   deliveryTypeSchema,
   entityIdSchema,
   evaluationSchema,
@@ -17,9 +16,9 @@ import {
   serviceCoverageSchema,
   shipmentBasisSchema,
   surchargeSchema,
+  tenderCurrencySchema,
   tenderStatusSchema,
   timeZoneSchema,
-  tenderCurrencySchema,
   userRoleSchema,
   utcDateTimeSchema,
   vatTreatmentSchema,

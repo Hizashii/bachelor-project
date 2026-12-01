@@ -108,7 +108,7 @@ function ZonePriceCard({
       </div>
       {bandErrors.length > 0 ? (
         <p className="upload-error price-zone-error" role="alert">
-          {bandErrorMessage(copy, bandErrors[0]!.code)}
+          {bandErrorMessage(copy, bandErrors[0]?.code ?? "invalid")}
         </p>
       ) : null}
       <div
@@ -122,8 +122,7 @@ function ZonePriceCard({
       {brackets.map((bracket, rowIndex) => {
         const key = rateKey(zone.id, rowIndex);
         const text = state.rates[key] ?? "";
-        const invalid =
-          text.trim() !== "" && parseMinorUnits(text) === null;
+        const invalid = text.trim() !== "" && parseMinorUnits(text) === null;
         const upperLimit = limits[rowIndex] ?? "";
         return (
           <div
@@ -202,10 +201,7 @@ function isBandError(code: string): boolean {
   );
 }
 
-function bandErrorMessage(
-  copy: Copy,
-  code: string,
-): string {
+function bandErrorMessage(copy: Copy, code: string): string {
   if (code === "no_brackets") return copy.bandMissingError;
   if (code === "bracket_gap_or_overlap") return copy.bandRangeError;
   if (code === "bracket_open_end_not_last") return copy.bandEndError;
