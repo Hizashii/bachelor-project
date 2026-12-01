@@ -10,7 +10,13 @@ import {
   type TariffZone,
 } from "@freight-desk/shared";
 
-export type ZoneRow = { id: string; name: string; from: string; to: string };
+export type ZoneRow = {
+  id: string;
+  name: string;
+  from: string;
+  to: string;
+  currency?: string;
+};
 
 export type EditorState = {
   method: PricingMethod;
@@ -39,7 +45,13 @@ export const rateKey = (zoneId: string, bracketIndex: number) =>
   `${zoneId}|${bracketIndex}`;
 
 export function newZoneRow(index: number): ZoneRow {
-  return { id: crypto.randomUUID(), name: `Zone ${index}`, from: "", to: "" };
+  return {
+    id: crypto.randomUUID(),
+    name: `Zone ${index}`,
+    from: "",
+    to: "",
+    currency: "DKK",
+  };
 }
 
 export function emptyState(today: string): EditorState {
@@ -60,7 +72,12 @@ export function zonesFromRows(rows: readonly ZoneRow[]): TariffZone[] {
   const zones = new Map<string, TariffZone>();
   for (const row of rows) {
     const name = row.name.trim();
-    const zone = zones.get(name) ?? { id: row.id, name, ranges: [] };
+    const zone = zones.get(name) ?? {
+      id: row.id,
+      name,
+      ranges: [],
+      ...(row.currency ? { currency: row.currency } : {}),
+    };
     zone.ranges.push({
       from: row.from.trim(),
       to: row.to.trim() || row.from.trim(),
@@ -82,7 +99,10 @@ export function toTariff(
   meta: TariffMeta,
   now: string,
 ): Tariff {
-  const zones = zonesFromRows(state.zoneRows);
+  const zones = zonesFromRows(state.zoneRows).map((zone) => ({
+    ...zone,
+    currency: zone.currency ?? "DKK",
+  }));
   const limits = state.limits.map((text) =>
     text.trim() === "" ? null : Number(text.replace(",", ".")),
   );
@@ -106,7 +126,7 @@ export function toTariff(
     version: meta.version,
     carrierOrganisationId: meta.carrierOrganisationId,
     status: "draft",
-    currency: "DKK",
+    currency: zones[0]?.currency ?? "DKK",
     method: state.method,
     postcodeLength: POSTCODE_LENGTH,
     effectiveFrom: state.effectiveFrom,
@@ -163,6 +183,7 @@ export function applyImport(
         name: zone.name,
         from: range.from,
         to: range.to,
+        currency: "DKK",
       }),
     ),
   );
@@ -192,6 +213,7 @@ export function stateFromTariff(tariff: Tariff): EditorState {
       name: zone.name,
       from: range.from,
       to: range.to,
+      currency: zone.currency ?? tariff.currency,
     })),
   );
   const rates: Record<string, string> = {};

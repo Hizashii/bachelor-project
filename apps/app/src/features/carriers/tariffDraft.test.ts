@@ -50,6 +50,24 @@ describe("tariff draft", () => {
     expect(validateTariff(tariff).complete).toBe(true);
   });
 
+  it("keeps a zone currency on the tariff", () => {
+    const tariff = toTariff(
+      {
+        ...emptyState("2026-03-01"),
+        zoneRows: [
+          {
+            ...emptyState("2026-03-01").zoneRows[0]!,
+            currency: "EUR",
+          },
+        ],
+      },
+      meta,
+      NOW,
+    );
+    expect(tariff.currency).toBe("EUR");
+    expect(tariff.zones[0]?.currency).toBe("EUR");
+  });
+
   it("keeps a blank imported rate blank so the tariff stays incomplete", () => {
     const grid = importRateMatrix([
       ["Pris pr. 100 kg", "Zone A (00-99)"],
