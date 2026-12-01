@@ -6,6 +6,7 @@ import {
   type PriceTemplateBand,
   parseDecimal,
   parseMinorUnits,
+  priceTemplateSchema,
 } from "@freight-desk/shared";
 import ExcelJS from "exceljs";
 
@@ -35,7 +36,17 @@ export async function parsePriceTemplateWorkbook(
     throw new PriceTemplateWorkbookError("No DK country sheets were found.");
   }
   const vendorName = readVendorName(workbook) ?? fallbackVendorName;
-  return { vendorName, currency, countries };
+  const parsed = priceTemplateSchema.safeParse({
+    vendorName,
+    currency,
+    countries,
+  });
+  if (!parsed.success) {
+    throw new PriceTemplateWorkbookError(
+      parsed.error.issues[0]?.message ?? "The price template is invalid.",
+    );
+  }
+  return parsed.data;
 }
 
 function parseCountrySheet(

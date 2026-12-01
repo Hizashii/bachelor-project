@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateBandVolumes,
   calculatePriceTemplate,
+  priceTemplateSchema,
   type PriceTemplate,
   PriceTemplateCalculationError,
 } from "./price-template.ts";
@@ -36,6 +37,38 @@ const template: PriceTemplate = {
 };
 
 describe("express price template calculation", () => {
+  it("rejects overlapping kilogram ranges with both labels", () => {
+    const result = priceTemplateSchema.safeParse({
+      ...template,
+      countries: [
+        {
+          ...template.countries[0],
+          bands: [
+            {
+              ...template.countries[0]!.bands[0]!,
+              label: "0-10 kg",
+              fromKg: 0,
+              toKg: 10,
+            },
+            {
+              ...template.countries[0]!.bands[1]!,
+              label: "5-15 kg",
+              fromKg: 5,
+              toKg: 15,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toContain(
+        '"0-10 kg" overlaps "5-15 kg"',
+      );
+    }
+  });
+
   it("uses the workbook's weighted Economy and Express formula", () => {
     const result = calculatePriceTemplate(template, [
       {

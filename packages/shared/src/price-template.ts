@@ -35,7 +35,29 @@ export const priceTemplateCountrySchema = z
         .strict(),
     ),
   })
-  .strict();
+  .strict()
+  .superRefine((country, context) => {
+    const bands = country.bands
+      .map((band, index) => ({ band, index }))
+      .sort((left, right) => left.band.fromKg - right.band.fromKg);
+    for (let left = 0; left < bands.length; left += 1) {
+      const current = bands[left];
+      if (!current) continue;
+      for (let right = left + 1; right < bands.length; right += 1) {
+        const next = bands[right];
+        if (!next) continue;
+        const overlaps =
+          current.band.toKg === null ||
+          next.band.fromKg < current.band.toKg;
+        if (!overlaps) break;
+        context.addIssue({
+          code: "custom",
+          path: ["bands", next.index],
+          message: `Weight ranges overlap: "${current.band.label}" overlaps "${next.band.label}".`,
+        });
+      }
+    }
+  });
 
 export const priceTemplateSchema = z
   .object({

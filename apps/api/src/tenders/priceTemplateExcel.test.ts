@@ -27,6 +27,25 @@ async function workbookBuffer(rate = 100): Promise<ExcelWorkbookInput> {
   return (await workbook.xlsx.writeBuffer()) as unknown as ExcelWorkbookInput;
 }
 
+async function overlappingWorkbookBuffer(): Promise<ExcelWorkbookInput> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet("Total cost").getCell("C7").value = "Carrier A";
+  const sheet = workbook.addWorksheet("DK-DE");
+  for (let row = 14; row <= 31; row += 1) {
+    sheet.getCell(row, 2).value =
+      row === 14
+        ? "0-10 kg"
+        : row === 15
+          ? "5-15 kg"
+          : row === 31
+            ? "Over 300 kg"
+            : `${row + 4}-${row + 5} kg`;
+    sheet.getCell(row, 3).value = 100;
+    sheet.getCell(row, 4).value = 150;
+  }
+  return (await workbook.xlsx.writeBuffer()) as unknown as ExcelWorkbookInput;
+}
+
 describe("price template workbook reader", () => {
   it("reads country bands and converts DKK cells to øre", async () => {
     const result = await parsePriceTemplateWorkbook(await workbookBuffer());
@@ -47,6 +66,12 @@ describe("price template workbook reader", () => {
       "EUR",
     );
     expect(result.currency).toBe("EUR");
+  });
+
+  it("reports the two overlapping kilogram ranges", async () => {
+    await expect(
+      parsePriceTemplateWorkbook(await overlappingWorkbookBuffer()),
+    ).rejects.toThrow('"0-10 kg" overlaps "5-15 kg"');
   });
 
   it("rejects a country sheet with a missing rate", async () => {

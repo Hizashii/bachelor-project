@@ -58,6 +58,7 @@ function CarrierBidPanel({
   const copy = getCopy(locale);
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
+  const [messageError, setMessageError] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const { status: bids } = useBidStatus(tenderId, status === "open");
@@ -79,8 +80,10 @@ function CarrierBidPanel({
         headers: { "content-type": "application/octet-stream" },
         body: file,
       });
+      setMessageError(false);
       setMessage(copy.submittedOk);
     } catch (error) {
+      setMessageError(true);
       setMessage(
         error instanceof ApiError ? error.message : copy.requestFailed,
       );
@@ -123,7 +126,9 @@ function CarrierBidPanel({
       >
         {busy ? copy.working : copy.submitForApproval}
       </button>
-      {message ? <p role="status">{message}</p> : null}
+      {message ? (
+        <p role={messageError ? "alert" : "status"}>{message}</p>
+      ) : null}
     </section>
   );
 }
