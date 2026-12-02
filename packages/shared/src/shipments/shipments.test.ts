@@ -64,6 +64,55 @@ describe("header mapping", () => {
     });
     expect(uncertain).toEqual(["quotedCostMinor"]);
   });
+
+  it.each([
+    [
+      "S&A road workbook",
+      [
+        "Date",
+        "Sender country",
+        "Sender postcode",
+        "Unloading postcode",
+        "LDM",
+        "CBM",
+        "Weight",
+      ],
+      {
+        collectionAt: 0,
+        originPostcode: 2,
+        destinationPostcode: 3,
+        loadingMeters: 4,
+        cubicMeters: 5,
+        weightKg: 6,
+      },
+    ],
+    [
+      "English with other word order",
+      [
+        "Consignment No",
+        "Zip from",
+        "Zip to",
+        "Pickup date",
+        "Delivery date",
+        "Gross weight",
+      ],
+      {
+        reference: 0,
+        originPostcode: 1,
+        destinationPostcode: 2,
+        collectionAt: 3,
+        deliveryAt: 4,
+        weightKg: 5,
+      },
+    ],
+    [
+      "German",
+      ["Sendungsnummer", "Absender PLZ", "Empfänger PLZ", "Gewicht"],
+      { reference: 0, originPostcode: 1, destinationPostcode: 2, weightKg: 3 },
+    ],
+  ])("recognises %s headers", (_name, headers, expected) => {
+    expect(suggestMapping(headers).mapping).toEqual(expected);
+  });
 });
 
 describe("row cleaning", () => {
