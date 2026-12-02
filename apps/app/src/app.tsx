@@ -9,8 +9,8 @@ import {
 import { type UserRole, useAuth } from "./auth/auth";
 import { AppShell } from "./components/AppShell";
 import { AdminUsers } from "./features/admin/AdminUsers";
-import { CarrierPortal } from "./features/carriers/CarrierPortal";
 import { CompareOffers } from "./features/compare/CompareOffers";
+import { ExchangeRatePage } from "./features/exchange/ExchangeRatePage";
 import { FileManagement } from "./features/files/FileManagement";
 import { TenderForm } from "./features/tenders/TenderForm";
 import { TenderLanding } from "./features/tenders/TenderLanding";
@@ -104,7 +104,10 @@ export function App(): ReactElement {
             </RoleRoute>
           }
         />
-        <Route path="/carriers" element={<CarrierPortal locale={locale} />} />
+        <Route
+          path="/carriers"
+          element={<ExchangeRatePage locale={locale} role={auth.user.role} />}
+        />
         <Route
           path="/files"
           element={

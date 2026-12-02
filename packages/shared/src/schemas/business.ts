@@ -120,7 +120,9 @@ export const tenderSchema = z
     evaluation: evaluationSchema.nullable(),
     shipmentTemplate: excelTemplateSchema.nullable(),
     carrierRateTemplate: excelTemplateSchema.nullable(),
-    shipmentBasis: shipmentBasisSchema.nullable(),
+    // Before the LDM/CBM/pallet choice this was a free-text label; stored
+    // tenders still carry it, and one unreadable file would fail the whole list.
+    shipmentBasis: shipmentBasisSchema.nullable().catch(null),
     invitedCarrierCompanyIds: z.array(entityIdSchema),
     createdAtUtc: utcDateTimeSchema,
     updatedAtUtc: utcDateTimeSchema,

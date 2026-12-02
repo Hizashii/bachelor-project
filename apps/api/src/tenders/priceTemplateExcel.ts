@@ -2,9 +2,9 @@
 // It accepts .xlsx input only and never evaluates formulas from the upload.
 
 import {
+  bandBoundsOf,
   type PriceTemplate,
   type PriceTemplateBand,
-  parseDecimal,
   parseMinorUnits,
   priceTemplateSchema,
 } from "@freight-desk/shared";
@@ -137,18 +137,11 @@ export function parseBandBounds(label: string): {
   fromKg: number;
   toKg: number | null;
 } {
-  const range = /^(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)/.exec(label);
-  if (range) {
-    return { fromKg: decimal(range[1]), toKg: decimal(range[2]) };
+  const bounds = bandBoundsOf(label);
+  if (!bounds) {
+    throw new PriceTemplateWorkbookError(`Invalid weight band: ${label}.`);
   }
-  if (/^over\s+/i.test(label)) return { fromKg: 300, toKg: null };
-  throw new PriceTemplateWorkbookError(`Invalid weight band: ${label}.`);
-}
-
-function decimal(value: string): number {
-  const parsed = parseDecimal(value);
-  if (parsed === null) throw new PriceTemplateWorkbookError("Invalid number.");
-  return parsed;
+  return bounds;
 }
 
 function primitive(value: unknown): string | number | boolean | Date | null {

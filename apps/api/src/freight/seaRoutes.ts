@@ -1,0 +1,95 @@
+// Sea import routes: the shared exchange rate, lanes, carrier prices and the comparison.
+
+import { exchangeRateInputSchema } from "@freight-desk/shared";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { buildSeaWorkbook } from "../tenders/seaWorkbook.ts";
+import type { FreightDependencies, Guard } from "./routes.ts";
+
+const idParams = z.object({ id: z.string().uuid() });
+const lanesBody = z
+  .object({
+    lanes: z.array(z.unknown()),
+    expectedRevision: z.number().int().min(0),
+  })
+  .strict();
+
+export function registerSeaRoutes(
+  app: FastifyInstance,
+  deps: FreightDependencies,
+  guarded: Guard,
+): void {
+  app.get(
+    "/api/exchange-rate",
+    guarded((context) => deps.exchangeRates.get(context)),
+  );
+  app.put(
+    "/api/exchange-rate",
+    guarded((context, request) =>
+      deps.exchangeRates.set(
+        context,
+        exchangeRateInputSchema.parse(request.body),
+      ),
+    ),
+  );
+  app.get(
+    "/api/tenders/:id/sea-lanes",
+    guarded((context, request) =>
+      deps.seaLanes.get(context, idParams.parse(request.params).id),
+    ),
+  );
+  app.put(
+    "/api/tenders/:id/sea-lanes",
+    guarded((context, request) => {
+      const body = lanesBody.parse(request.body);
+      return deps.seaLanes.save(
+        context,
+        idParams.parse(request.params).id,
+        body.lanes,
+        body.expectedRevision,
+      );
+    }),
+  );
+  app.put(
+    "/api/tenders/:id/sea-bid",
+    guarded((context, request) =>
+      deps.seaBids.submit(
+        context,
+        idParams.parse(request.params).id,
+        request.body,
+      ),
+    ),
+  );
+  app.get(
+    "/api/tenders/:id/sea-bid",
+    guarded((context, request) =>
+      deps.seaBids.mine(context, idParams.parse(request.params).id),
+    ),
+  );
+  app.get(
+    "/api/tenders/:id/sea-comparison",
+    guarded((context, request) =>
+      deps.seaBids.compare(context, idParams.parse(request.params).id),
+    ),
+  );
+  app.get(
+    "/api/tenders/:id/sea-workbook",
+    guarded(async (context, request, reply) => {
+      const id = idParams.parse(request.params).id;
+      const { tender } = await deps.tenders.get(context, id);
+      const body = await buildSeaWorkbook({
+        tenderName: tender.name,
+        comparison: await deps.seaBids.compare(context, id),
+      });
+      return reply
+        .type(
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        .header(
+          "Content-Disposition",
+          `attachment; filename="sea-import-${id}.xlsx"`,
+        )
+        .send(body);
+    }),
+  );
+}

@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  bandBoundsOf,
   calculateBandVolumes,
   calculatePriceTemplate,
   type PriceTemplate,
@@ -169,6 +170,35 @@ describe("calculateBandVolumes", () => {
       },
     ],
   };
+
+  it("prices a volume by the carrier band that holds its upper weight when the names differ", () => {
+    const result = calculateBandVolumes(template, [
+      {
+        countryCode: "DE",
+        bandLabel: "0-0,5 kg",
+        numberOfShipments: 10,
+        economyShareBasisPoints: 10_000,
+      },
+      {
+        countryCode: "DE",
+        bandLabel: "2-3 kg",
+        numberOfShipments: 10,
+        economyShareBasisPoints: 10_000,
+      },
+    ]);
+    expect(result.lines.map((line) => line.bandLabel)).toEqual([
+      "0-1 kg",
+      "1-5 kg",
+    ]);
+    expect(result.totalMinor).toBe(10 * 4_000 + 10 * 5_000);
+  });
+
+  it("reads weight bands with decimals and an open end", () => {
+    expect(bandBoundsOf("0-0,2 kg")).toEqual({ fromKg: 0, toKg: 0.2 });
+    expect(bandBoundsOf("30-30.5 kg")).toEqual({ fromKg: 30, toKg: 30.5 });
+    expect(bandBoundsOf("Over 30 kg")).toEqual({ fromKg: 30, toKg: null });
+    expect(bandBoundsOf("heavy")).toBeNull();
+  });
 
   it("prices each country and band like the workbook formula", () => {
     const result = calculateBandVolumes(template, [

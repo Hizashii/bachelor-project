@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import type { AccessContext } from "../auth/permissions.ts";
+import { CONSULTANCY_ORGANISATION_ID } from "../auth/principal.ts";
 import type { Documents } from "../storage/documents.ts";
 import { StorageError } from "../storage/errors.ts";
 import type { TenderService } from "./service.ts";
@@ -77,8 +78,34 @@ export class ShipmentBasisService {
     tenderId: string,
   ): Promise<ShipmentBasis | null> {
     await this.assertStaff(context, tenderId);
+    return this.readLatest(context, tenderId);
+  }
+
+  // Invited carriers and staff may read the volumes to see what their prices add up to.
+  // The tender check throws for a carrier that was not invited or a tender that does not
+  // exist, so nothing is read in that case. Only then is the one basis file for this tender
+  // read with a consultancy staff identity, because carriers have no storage access.
+  async getForViewer(
+    context: AccessContext,
+    tenderId: string,
+  ): Promise<ShipmentBasis | null> {
+    await this.deps.tenders.get(context, tenderId);
+    return this.readLatest(
+      {
+        userId: context.userId,
+        organisationId: CONSULTANCY_ORGANISATION_ID,
+        role: "consultant",
+      },
+      tenderId,
+    );
+  }
+
+  private async readLatest(
+    storageContext: AccessContext,
+    tenderId: string,
+  ): Promise<ShipmentBasis | null> {
     const files = await this.deps.documents.list(
-      context,
+      storageContext,
       { kind: "tender", tenderId },
       `${BASIS_PREFIX}${tenderId}-r`,
     );
@@ -88,7 +115,7 @@ export class ShipmentBasisService {
       .sort((a, b) => b.revision - a.revision)[0];
     if (!latest) return null;
     return shipmentBasisSchema.parse(
-      await this.deps.documents.readJson(context, latest.file.id),
+      await this.deps.documents.readJson(storageContext, latest.file.id),
     );
   }
 

@@ -146,26 +146,54 @@ function readCountry(
     ),
   );
   if (!entered) return null;
-  const bands = rows.map((row) => ({
-    label: row.label,
-    ...parseBandBounds(row.label),
-    economyMinor:
-      price(sheet, values, `C${row.sourceRow}`, row.label, problems) ?? 0,
-    expressMinor:
-      price(sheet, values, `D${row.sourceRow}`, row.label, problems) ?? 0,
-    pickupMinor: optionalPrice(
-      sheet,
-      values,
-      `H${row.sourceRow}`,
-      row.label,
-      problems,
-    ),
-  }));
+  const bands = rows.map((row) => {
+    const label = bandLabel(sheet, values, row);
+    return {
+      label,
+      ...parseBandBounds(label),
+      economyMinor:
+        price(sheet, values, `C${row.sourceRow}`, label, problems) ?? 0,
+      expressMinor:
+        price(sheet, values, `D${row.sourceRow}`, label, problems) ?? 0,
+      pickupMinor: optionalPrice(
+        sheet,
+        values,
+        `H${row.sourceRow}`,
+        label,
+        problems,
+      ),
+    };
+  });
+  checkBandsFollowEachOther(sheet.name, bands, problems);
   return {
     countryCode: sheet.name.slice(3),
     bands,
     additionalFees: readFees(sheet, values, problems),
   };
+}
+
+// A carrier may rename the weight bands; the label then decides the weight range.
+function bandLabel(
+  sheet: WorkbookSheet,
+  values: Values,
+  row: WorkbookSection["rows"][number],
+): string {
+  return values[cell(sheet, `B${row.sourceRow}`)]?.trim() || row.label;
+}
+
+function checkBandsFollowEachOther(
+  sheetName: string,
+  bands: { label: string; fromKg: number; toKg: number | null }[],
+  problems: string[],
+): void {
+  bands.forEach((band, index) => {
+    const previous = bands[index - 1];
+    if (previous && previous.toKg !== band.fromKg) {
+      problems.push(
+        `${sheetName}: ${band.label} must start where ${previous.label} ends.`,
+      );
+    }
+  });
 }
 
 function readFees(

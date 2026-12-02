@@ -9,6 +9,7 @@ import {
   shipmentBasisSchema,
   tenderCurrencySchema,
   tenderDraftInputSchema,
+  tenderSchema,
   tenderStatusSchema,
   userMembershipSchema,
 } from "./business.ts";
@@ -100,6 +101,47 @@ describe("business schemas", () => {
       expect(shipmentBasisSchema.safeParse(value).success).toBe(true);
     }
     expect(shipmentBasisSchema.safeParse("kg").success).toBe(false);
+  });
+
+  it("reads a stored tender whose shipment basis was free text before the enum", () => {
+    const stored = {
+      id: "9e7f3004-57a6-425f-8080-98c239ce7580",
+      revision: 2,
+      name: "Test tender",
+      customerReference: "TEST-1",
+      status: "draft",
+      ownerUserId: "413b5d81-a501-413b-983f-825c127898af",
+      deadlineUtc: null,
+      displayTimeZone: "Europe/Copenhagen",
+      currency: "DKK",
+      vatTreatment: null,
+      vatRateBasisPoints: null,
+      zonePolicy: null,
+      evaluation: null,
+      shipmentTemplate: null,
+      carrierRateTemplate: null,
+      shipmentBasis: "Express volumes 2027",
+      invitedCarrierCompanyIds: [],
+      createdAtUtc: "2026-11-25T15:32:33.440Z",
+      updatedAtUtc: "2026-11-25T15:32:33.440Z",
+      openedAtUtc: null,
+      closedAtUtc: null,
+      awardedAtUtc: null,
+      archivedAtUtc: null,
+    };
+    expect(tenderSchema.parse(stored).shipmentBasis).toBeNull();
+    expect(
+      tenderSchema.parse({ ...stored, shipmentBasis: "LDM" }).shipmentBasis,
+    ).toBe("LDM");
+    expect(
+      tenderDraftInputSchema.safeParse({
+        name: "Draft",
+        customerReference: "C-1",
+        displayTimeZone: "Europe/Copenhagen",
+        currency: "DKK",
+        shipmentBasis: "Express volumes 2027",
+      }).success,
+    ).toBe(false);
   });
 
   it("restricts tender currency to EUR, USD, or DKK", () => {

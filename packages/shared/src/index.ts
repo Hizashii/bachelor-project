@@ -2,6 +2,7 @@ export * from "./price-template.ts";
 export * from "./pricing/index.ts";
 export * from "./schemas/business.ts";
 export * from "./schemas/road.ts";
+export * from "./sea-import.ts";
 export * from "./shipments/index.ts";
 export * from "./tariffs/index.ts";
 export * from "./templates/decimal.ts";

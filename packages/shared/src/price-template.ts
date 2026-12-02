@@ -103,6 +103,26 @@ export type PriceTemplateCalculation = {
 
 export class PriceTemplateCalculationError extends Error {}
 
+const RANGE_LABEL = /^(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)/;
+const OVER_LABEL = /^over\s+(\d+(?:[.,]\d+)?)/i;
+
+const toNumber = (text: string) => Number(text.replace(",", "."));
+
+// Reads a weight band label such as "5-10 kg", "0-0,2 kg" or "Over 300 kg".
+// Returns null when the label is not a band.
+export function bandBoundsOf(
+  label: string,
+): { fromKg: number; toKg: number | null } | null {
+  const text = label.trim();
+  const range = RANGE_LABEL.exec(text);
+  if (range?.[1] && range[2]) {
+    return { fromKg: toNumber(range[1]), toKg: toNumber(range[2]) };
+  }
+  const over = OVER_LABEL.exec(text);
+  if (over?.[1]) return { fromKg: toNumber(over[1]), toKg: null };
+  return null;
+}
+
 export function calculatePriceTemplate(
   template: PriceTemplate,
   shipments: readonly PriceTemplateShipment[],
@@ -155,9 +175,10 @@ function calculateVolume(
       `${volume.countryCode} is not priced.`,
     );
   }
-  const band = country.bands.find(
-    (item) => item.label.trim() === volume.bandLabel.trim(),
-  );
+  const band =
+    country.bands.find(
+      (item) => item.label.trim() === volume.bandLabel.trim(),
+    ) ?? bandForVolume(country.bands, volume.bandLabel);
   if (!band) {
     throw new PriceTemplateCalculationError(
       `${volume.countryCode} has no price for ${volume.bandLabel}.`,
@@ -170,6 +191,18 @@ function calculateVolume(
     volume.economyShareBasisPoints,
     deliveryType,
   );
+}
+
+// A carrier may have drawn its weight bands differently from the shipment basis. The basis
+// band is then priced by the carrier band that holds its upper weight limit.
+function bandForVolume(
+  bands: readonly PriceTemplateBand[],
+  label: string,
+): PriceTemplateBand | undefined {
+  const bounds = bandBoundsOf(label);
+  if (!bounds) return undefined;
+  const weight = bounds.toKg ?? bounds.fromKg + 1;
+  return bands.find((band) => fitsBand(band, weight));
 }
 
 function calculateLine(

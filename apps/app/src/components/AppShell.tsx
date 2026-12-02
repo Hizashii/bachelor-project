@@ -109,7 +109,7 @@ function PrimaryNav({
         </NavLink>
       ) : null}
       <NavLink className="nav-link" to="/carriers">
-        {role === "carrier" ? copy.carrierPortal : copy.carriers}
+        {copy.exchangeRate}
       </NavLink>
       {role === "master" ? (
         <NavLink className="nav-link" to="/admin">

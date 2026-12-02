@@ -179,52 +179,59 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               </span>
             ) : null}
           </Field>
-          <Field label={copy.shipmentBasis} htmlFor="tender-shipment-basis">
-            <select
-              id="tender-shipment-basis"
-              value={values.shipmentBasis ?? ""}
-              aria-invalid={Boolean(fieldErrors.shipmentBasis)}
-              aria-describedby={
-                fieldErrors.shipmentBasis
-                  ? "tender-shipment-basis-error"
-                  : undefined
-              }
-              onChange={(event) =>
-                update(
-                  "shipmentBasis",
-                  pickOption(shipmentBases, event.target.value),
-                )
-              }
-            >
-              <option value="">{copy.chooseShipmentBasis}</option>
-              <option value="LDM">LDM</option>
-              <option value="CBM">CBM</option>
-              <option value="pallet">{copy.pallet}</option>
-            </select>
-            {fieldErrors.shipmentBasis ? (
-              <span className="field-error" id="tender-shipment-basis-error">
-                {fieldErrors.shipmentBasis}
-              </span>
-            ) : null}
-          </Field>
-          <Field label={copy.deliveryType} htmlFor="tender-delivery-type">
-            <select
-              id="tender-delivery-type"
-              value={values.deliveryType ?? ""}
-              onChange={(event) =>
-                update(
-                  "deliveryType",
-                  event.target.value === ""
-                    ? null
-                    : (event.target.value as DeliveryType),
-                )
-              }
-            >
-              <option value="">{copy.chooseDeliveryType}</option>
-              <option value="economy">{copy.economy}</option>
-              <option value="express">{copy.express}</option>
-            </select>
-          </Field>
+          {values.transportMode === "sea" ? null : (
+            <>
+              <Field label={copy.shipmentBasis} htmlFor="tender-shipment-basis">
+                <select
+                  id="tender-shipment-basis"
+                  value={values.shipmentBasis ?? ""}
+                  aria-invalid={Boolean(fieldErrors.shipmentBasis)}
+                  aria-describedby={
+                    fieldErrors.shipmentBasis
+                      ? "tender-shipment-basis-error"
+                      : undefined
+                  }
+                  onChange={(event) =>
+                    update(
+                      "shipmentBasis",
+                      pickOption(shipmentBases, event.target.value),
+                    )
+                  }
+                >
+                  <option value="">{copy.chooseShipmentBasis}</option>
+                  <option value="LDM">LDM</option>
+                  <option value="CBM">CBM</option>
+                  <option value="pallet">{copy.pallet}</option>
+                </select>
+                {fieldErrors.shipmentBasis ? (
+                  <span
+                    className="field-error"
+                    id="tender-shipment-basis-error"
+                  >
+                    {fieldErrors.shipmentBasis}
+                  </span>
+                ) : null}
+              </Field>
+              <Field label={copy.deliveryType} htmlFor="tender-delivery-type">
+                <select
+                  id="tender-delivery-type"
+                  value={values.deliveryType ?? ""}
+                  onChange={(event) =>
+                    update(
+                      "deliveryType",
+                      event.target.value === ""
+                        ? null
+                        : (event.target.value as DeliveryType),
+                    )
+                  }
+                >
+                  <option value="">{copy.chooseDeliveryType}</option>
+                  <option value="economy">{copy.economy}</option>
+                  <option value="express">{copy.express}</option>
+                </select>
+              </Field>
+            </>
+          )}
           <Field label={copy.transportMode} htmlFor="tender-transport-mode">
             <select
               id="tender-transport-mode"
@@ -317,7 +324,7 @@ function TenderField({
 function validate(values: TenderDraftValues, locale: Locale): FieldErrors {
   const required = locale === "da" ? "Udfyld feltet." : "Complete this field.";
   return {
-    ...(values.shipmentBasis
+    ...(values.shipmentBasis || values.transportMode === "sea"
       ? {}
       : {
           shipmentBasis:

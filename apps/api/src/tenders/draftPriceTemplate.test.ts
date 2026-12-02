@@ -40,6 +40,24 @@ describe("draft to price template", () => {
     ]);
   });
 
+  it("uses the weight bands a carrier renamed and refuses a gap between them", () => {
+    const values = countryValues("DK-DE", "40", "60");
+    values["express-price|DK-DE|B14"] = "0-0,2 kg";
+    values["express-price|DK-DE|B15"] = "0,2-5 kg";
+    const bands = draftToPriceTemplate(values, "x").countries[0]?.bands;
+    expect(bands?.[0]).toMatchObject({
+      label: "0-0,2 kg",
+      fromKg: 0,
+      toKg: 0.2,
+    });
+    expect(bands?.[1]).toMatchObject({ fromKg: 0.2, toKg: 5 });
+
+    values["express-price|DK-DE|B15"] = "0,5-5 kg";
+    expect(() => draftToPriceTemplate(values, "x")).toThrow(
+      /must start where 0-0,2 kg ends/,
+    );
+  });
+
   it("takes the vendor name from the Total cost sheet first", () => {
     const template = draftToPriceTemplate(
       {
