@@ -107,6 +107,20 @@ function rawRowsOf(
   );
 }
 
+// Staff other than a master cannot choose the Economy percentage, so a new row copies the one
+// already used for its country. Without one, a master has to set it first.
+function inheritedPercent(
+  rows: RawRowState[],
+  country: string,
+  role: UserRole,
+): string {
+  if (role === "master") return "";
+  const sameCountry = rows.find(
+    (row) => row.countryCode === country && row.percent !== "",
+  );
+  return sameCountry?.percent ?? "";
+}
+
 function rawShipmentsOf(rows: RawRowState[]): RawShipment[] {
   return rows
     .filter(
@@ -230,7 +244,7 @@ export function ShipmentBasisPanel({
         countryCode: country,
         label: LABELS[0] ?? "",
         shipments: "",
-        percent: "",
+        percent: inheritedPercent(currentRows, country, role),
         draft: true,
       },
     ]);
