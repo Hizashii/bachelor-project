@@ -1,5 +1,126 @@
-<!-- This page is the empty public website starting point. -->
+---
+// Public homepage. The "Log in" button shows only when PUBLIC_APP_URL points at the running app.
+const appUrl = import.meta.env.PUBLIC_APP_URL;
+const steps = [
+  {
+    title: "Invite carriers",
+    text: "Send a tender to the transport companies you choose, with one deadline for everyone.",
+  },
+  {
+    title: "Collect sealed bids",
+    text: "Carriers fill in prices in the app or upload their own Excel sheet. Nobody sees a price before the deadline.",
+  },
+  {
+    title: "Compare and award",
+    text: "See every offer side by side, pick the winner and export the result to the Excel workbook.",
+  },
+];
+---
+
+<!doctype html>
 <html lang="en">
-  <head><meta charset="UTF-8" /><title>Freight Desk</title></head>
-  <body><main><h1>Freight Desk</h1></main></body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Freight Desk helps Slinkert & Aarøe run transport tenders: invite carriers, collect sealed bids, compare prices and award."
+    />
+    <title>Freight Desk</title>
+  </head>
+  <body>
+    <header class="bar">
+      <span class="brand">Freight Desk</span>
+      {appUrl && <a class="button" href={appUrl}>Log in</a>}
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Slinkert &amp; Aarøe</p>
+        <h1>Transport tenders, without the spreadsheet chaos.</h1>
+        <p class="lead">
+          Freight Desk collects carrier prices, checks them and lines them up for comparison, so
+          picking the best offer takes minutes instead of days.
+        </p>
+        {appUrl && <a class="button" href={appUrl}>Log in</a>}
+      </section>
+
+      <section class="steps" aria-label="How it works">
+        {steps.map((step, index) => (
+          <article>
+            <span class="number">{index + 1}</span>
+            <h2>{step.title}</h2>
+            <p>{step.text}</p>
+          </article>
+        ))}
+      </section>
+    </main>
+
+    <footer>Freight Desk for Slinkert &amp; Aarøe</footer>
+  </body>
 </html>
+
+<style is:global>
+  :root {
+    --night: #0d263e;
+    --ink: #102b44;
+    --muted: #53677a;
+    --cream: #f5f3ef;
+    --paper: #ffffff;
+    --gold: #b58a3a;
+    --gold-dark: #8a6726;
+    --border: #d8d4cd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.55;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    background: var(--night);
+  }
+  .brand { color: var(--paper); font-family: Georgia, serif; font-size: 1.25rem; }
+  .button {
+    display: inline-block;
+    padding: 0.65rem 1.25rem;
+    border-radius: 6px;
+    background: var(--gold);
+    color: var(--night);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .button:hover { background: #c49a52; }
+  .hero { max-width: 46rem; margin: 0 auto; padding: 4rem 1.5rem 3rem; }
+  .eyebrow { margin: 0; color: var(--gold-dark); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.85rem; }
+  h1 { margin: 0.5rem 0 1rem; font-family: Georgia, serif; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; }
+  .lead { margin: 0 0 1.75rem; color: var(--muted); font-size: 1.125rem; }
+  .steps {
+    display: grid;
+    gap: 1rem;
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .steps article { padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); }
+  .steps h2 { margin: 0.5rem 0; font-size: 1.15rem; }
+  .steps p { margin: 0; color: var(--muted); }
+  .number {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--night);
+    color: var(--paper);
+    font-weight: 600;
+  }
+  footer { padding: 1.5rem; border-top: 1px solid var(--border); color: var(--muted); text-align: center; font-size: 0.9rem; }
+</style>
