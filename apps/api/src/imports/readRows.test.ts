@@ -58,6 +58,18 @@ describe("readRows", () => {
     ]);
   });
 
+  it("gives empty cells as null instead of leaving gaps", async () => {
+    const path = join(dir, "gaps.xlsx");
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet("Data");
+    sheet.getCell("B1").value = "Ref";
+    sheet.getCell("D1").value = "Weight";
+    await book.xlsx.writeFile(path);
+    const [row] = await collect(path);
+    expect(row).toEqual([null, "Ref", null, "Weight"]);
+    expect(0 in (row ?? [])).toBe(true);
+  });
+
   it("rejects a corrupted XLSX", async () => {
     const path = join(dir, "broken.xlsx");
     await writeFile(path, Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]));
