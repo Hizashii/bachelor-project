@@ -106,6 +106,7 @@ function ZonePriceCard({
         <strong>{zone.name}</strong>
         <span>{currency}</span>
       </div>
+      <p className="price-method-hint">{copy.methodHints[tariff.method]}</p>
       {bandErrors.length > 0 ? (
         <p className="upload-error price-zone-error" role="alert">
           {bandErrorMessage(copy, bandErrors[0]?.code ?? "invalid")}
