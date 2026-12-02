@@ -25,6 +25,7 @@ import type {
   tenderDraftInputSchema,
   tenderSchema,
   tenderStatusSchema,
+  transportModeSchema,
   transportUnitSchema,
   userMembershipSchema,
   userRoleSchema,
@@ -41,6 +42,7 @@ export type TemplateKind = z.infer<typeof templateKindSchema>;
 export type Money = z.infer<typeof moneySchema>;
 export type DeliveryTime = z.infer<typeof deliveryTimeSchema>;
 export type DeliveryType = z.infer<typeof deliveryTypeSchema>;
+export type TransportMode = z.infer<typeof transportModeSchema>;
 export type Quantity = z.infer<typeof quantitySchema>;
 export type PostcodeRange = z.infer<typeof postcodeRangeSchema>;
 export type PostcodeZone = z.infer<typeof postcodeZoneSchema>;

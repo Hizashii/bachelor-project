@@ -132,6 +132,21 @@ describe("tender workflow", () => {
     );
   });
 
+  it("defaults a tender to road and keeps a chosen transport mode", async () => {
+    const { tenders } = setup();
+    const created = await tenders.create(staff, input);
+    expect(created.tender.transportMode).toBe("road");
+    const updated = await tenders.updateDraft(
+      staff,
+      created.tender.id,
+      { ...input, transportMode: "air" },
+      created.etag,
+    );
+    expect(
+      (await tenders.get(staff, updated.tender.id)).tender.transportMode,
+    ).toBe("air");
+  });
+
   it("opens and closes a draft with revision checks", async () => {
     const { tenders } = setup();
     const created = await tenders.create(staff, input);

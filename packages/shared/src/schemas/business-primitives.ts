@@ -7,6 +7,7 @@ export const utcDateTimeSchema = z.string().datetime({ offset: true });
 export const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/);
 export const tenderCurrencySchema = z.enum(["EUR", "USD", "DKK"]);
 export const deliveryTypeSchema = z.enum(["express", "economy"]);
+export const transportModeSchema = z.enum(["road", "sea", "air"]);
 export const shipmentBasisSchema = z.enum(["LDM", "CBM", "pallet"]);
 export const timeZoneSchema = z
   .string()

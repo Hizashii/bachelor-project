@@ -8,6 +8,7 @@ export type TenderRecord = {
 
 export const tenderCurrencies = ["EUR", "USD", "DKK"] as const;
 export const shipmentBases = ["LDM", "CBM", "pallet"] as const;
+export const transportModes = ["road", "sea", "air"] as const;
 
 // Returns the matching option, or null when the select holds something else (e.g. the empty choice).
 export function pickOption<T extends string>(
@@ -24,6 +25,7 @@ export type TenderDraftValues = Pick<
   | "customerReference"
   | "displayTimeZone"
   | "deliveryType"
+  | "transportMode"
   | "roundNumber"
   | "deadlineUtc"
   | "shipmentBasis"
@@ -35,6 +37,7 @@ export const emptyTenderDraft: TenderDraftValues = {
   displayTimeZone: "",
   currency: "",
   deliveryType: null,
+  transportMode: "road",
   roundNumber: 1,
   deadlineUtc: null,
   shipmentBasis: null,
@@ -53,6 +56,7 @@ export function draftInputOf(values: TenderDraftValues): TenderDraftInput {
     carrierRateTemplate: null,
     shipmentBasis: values.shipmentBasis,
     deliveryType: values.deliveryType,
+    transportMode: values.transportMode,
     roundNumber: values.roundNumber,
   };
 }
