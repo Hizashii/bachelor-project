@@ -63,6 +63,11 @@ const copy = {
     rateSave: "Gem kurs",
     rateInvalid: "Skriv en kurs mellem 1,0000 og 99,9999.",
     totalRow: "I alt",
+    uploadStaff: "Upload udfyldt skabelon (havne og mængder)",
+    uploadCarrier: "Upload udfyldt skabelon (priser)",
+    rowsLoaded: "oprindelser er læst fra filen.",
+    notInTender: "Ikke i dette udbud",
+    unknownCountry: "Landet i filen kunne ikke genkendes ud fra havnene.",
   },
   en: {
     lanes: "Origins (sea import)",
@@ -126,6 +131,12 @@ const copy = {
     rateSave: "Save rate",
     rateInvalid: "Enter a rate between 1.0000 and 99.9999.",
     totalRow: "Total",
+    uploadStaff: "Upload filled template (ports and quantities)",
+    uploadCarrier: "Upload filled template (prices)",
+    rowsLoaded: "origins were read from the file.",
+    notInTender: "Not in this tender",
+    unknownCountry:
+      "The country in the file could not be recognised from its ports.",
   },
 } as const;
 

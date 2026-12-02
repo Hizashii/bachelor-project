@@ -8,6 +8,7 @@ import type { Locale } from "../../../i18n";
 import { formatRate } from "../../exchange/exchangeRateFormat";
 import { SeaLeftCells } from "./SeaLeftCells";
 import { SeaRightCells } from "./SeaRightCells";
+import { SeaTemplateUpload } from "./SeaTemplateUpload";
 import { type SeaText, seaCopy } from "./seaCopy";
 import { countryOptions, formatMoney } from "./seaHelpers";
 import { type LaneRow, useSeaLaneRows } from "./useSeaLaneRows";
@@ -65,6 +66,13 @@ export function SeaTemplateSheet({
       ) : (
         <p className="price-method-hint">{t.sealedNote}</p>
       )}
+      {editLanes || editPrices ? (
+        <SeaTemplateUpload
+          label={isCarrier ? t.uploadCarrier : t.uploadStaff}
+          onParsed={isCarrier ? prices.importTemplate : lanes.importTemplate}
+          onError={isCarrier ? prices.setMessage : lanes.setMessage}
+        />
+      ) : null}
       <div className="sea-sheet-scroll">
         <table className="sea-sheet">
           <SheetHead t={t} />

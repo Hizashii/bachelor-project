@@ -5,10 +5,11 @@ import {
   type SeaBidInput,
   type SeaLane,
   type SeaLanePrice,
+  samePort,
 } from "@freight-desk/shared";
 import { useEffect, useState } from "react";
 import { ApiError } from "../../../api/client";
-import { loadSeaBid, saveSeaBid } from "./seaApi";
+import { loadSeaBid, type SeaTemplateView, saveSeaBid } from "./seaApi";
 import type { SeaText } from "./seaCopy";
 import { parseDkk, parseUsd } from "./seaHelpers";
 
@@ -96,6 +97,43 @@ export function useSeaPrices(
     setMessage("");
   };
 
+  // Fills the sheet from a carrier's filled-in template; ports not in this tender are reported.
+  const importTemplate = (parsed: SeaTemplateView) => {
+    const found = parsed.rows.map((item) => ({
+      item,
+      lane: lanes.find(
+        (lane) =>
+          lane.countryCode === parsed.countryCode &&
+          samePort(lane.city, item.city),
+      ),
+    }));
+    setEntries((current) => {
+      const next = { ...current };
+      for (const { item, lane } of found) {
+        if (!lane) continue;
+        const entry = emptyEntry();
+        for (const key of USD_FIELDS) entry.usd[key] = text(item.usdCents[key]);
+        for (const key of CHARGE_FIELDS)
+          entry.charges[key] = text(item.charges[key] ?? 0);
+        next[lane.id] = entry;
+      }
+      return next;
+    });
+    setMeta((current) => ({
+      carrierName:
+        parsed.carrierName || parsed.vendorName || current.carrierName,
+      frequency: parsed.departureFrequency || current.frequency,
+      transit: parsed.transitTime || current.transit,
+    }));
+    const missing = found
+      .filter(({ lane }) => !lane)
+      .map(({ item }) => item.city);
+    setMessage(
+      `${found.length - missing.length} ${t.rowsLoaded}` +
+        (missing.length ? ` ${t.notInTender}: ${missing.join(", ")}` : ""),
+    );
+  };
+
   async function submit() {
     const missingMeta =
       !bid.carrierName || !bid.departureFrequency || !bid.transitTime;
@@ -115,7 +153,9 @@ export function useSeaPrices(
     invalid,
     result,
     message,
+    setMessage,
     setPrice,
+    importTemplate,
     submit,
   };
 }
