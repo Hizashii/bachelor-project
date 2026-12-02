@@ -92,7 +92,12 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
     page.getByRole("heading", { name: "Jylland 2027" }),
   ).toBeVisible();
 
-  await page.getByLabel("Land").selectOption("CN");
+  await page.getByLabel("Land").click();
+  const list = page.getByRole("listbox");
+  expect((await list.boundingBox())?.height).toBeLessThanOrEqual(170);
+  await page.getByLabel("Land").fill("kina");
+  await page.getByRole("option", { name: "Kina", exact: true }).click();
+  await expect(page.getByLabel("Land")).toHaveValue("Kina");
   await page
     .getByRole("button", { name: "Tilføj skabelonens havne for landet" })
     .click();
@@ -638,6 +643,12 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
     ]),
   });
   await expect(page.getByText(/2 oprindelser er læst.*Qingdao/)).toBeVisible();
+  await page.getByRole("button", { name: "→" }).first().click();
+  await expect
+    .poll(() =>
+      page.locator(".sea-sheet-scroll").evaluate((el) => el.scrollLeft),
+    )
+    .toBeGreaterThan(0);
   // 5 x (1000 x 7,3 + 3200) + 2 x (900 x 7,3 + 3200) = 72.040,00 DKK
   await expect(page.getByText("72.040,00").first()).toBeVisible();
   await page.getByRole("button", { name: "Indsend priser" }).click();

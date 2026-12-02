@@ -1,5 +1,6 @@
 // The left side of a template row: country, port and the 12-month quantities, set by staff.
 
+import { CountryPicker } from "./CountryPicker";
 import type { SeaText } from "./seaCopy";
 import { parseQuantity } from "./seaHelpers";
 import {
@@ -32,20 +33,13 @@ export function SeaLeftCells({
     <>
       <th scope="row" className="sea-sticky sea-sticky-first">
         {editable ? (
-          <select
-            aria-label={t.country}
+          <CountryPicker
+            label={t.country}
+            placeholder={t.chooseCountry}
             value={row.countryCode}
-            onChange={(event) =>
-              state.change(row.key, { countryCode: event.target.value })
-            }
-          >
-            <option value="">{t.chooseCountry}</option>
-            {countries.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            options={countries}
+            onChange={(code) => state.change(row.key, { countryCode: code })}
+          />
         ) : (
           (country?.name ?? row.countryCode)
         )}
@@ -64,15 +58,6 @@ export function SeaLeftCells({
             />
             {duplicate ? (
               <span className="field-error">{t.duplicate}</span>
-            ) : null}
-            {canRemove ? (
-              <button
-                className="text-link"
-                type="button"
-                onClick={() => state.remove(row.key)}
-              >
-                {t.remove}
-              </button>
             ) : null}
           </>
         ) : (
@@ -96,6 +81,19 @@ export function SeaLeftCells({
           )}
         </td>
       ))}
+      <td className="sea-remove-cell">
+        {editable && canRemove ? (
+          <button
+            className="sea-remove"
+            type="button"
+            aria-label={`${t.remove} ${row.city}`}
+            title={t.remove}
+            onClick={() => state.remove(row.key)}
+          >
+            ✕
+          </button>
+        ) : null}
+      </td>
     </>
   );
 }

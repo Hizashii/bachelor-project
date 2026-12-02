@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { csrfHeader } from "../../api/client";
 import { useAuth } from "../../auth/auth";
+import { ScrollFrame } from "../../components/ScrollFrame";
 import type { Locale } from "../../i18n";
 import { getCopy } from "../../i18n";
 import { SubmitBidButton } from "./SubmitBidButton";
@@ -336,29 +337,31 @@ function TenderTemplateEditor({
         </div>
         <span className="tender-draft-scope">{copy.tenderDraftPrivate}</span>
       </div>
-      <div
-        className="tender-sheet-tabs"
-        role="tablist"
-        aria-label={copy.templateSheets}
-      >
-        {view.sheets.map((candidate) => (
-          <button
-            aria-selected={candidate.name === sheet.name}
-            className={
-              candidate.name === sheet.name
-                ? "tender-sheet-tab active"
-                : "tender-sheet-tab"
-            }
-            key={candidate.name}
-            role="tab"
-            type="button"
-            onClick={() => setSheetName(candidate.name)}
-          >
-            <span>{candidate.name}</span>
-            <small>{candidate.role}</small>
-          </button>
-        ))}
-      </div>
+      <ScrollFrame>
+        <div
+          className="tender-sheet-tabs"
+          role="tablist"
+          aria-label={copy.templateSheets}
+        >
+          {view.sheets.map((candidate) => (
+            <button
+              aria-selected={candidate.name === sheet.name}
+              className={
+                candidate.name === sheet.name
+                  ? "tender-sheet-tab active"
+                  : "tender-sheet-tab"
+              }
+              key={candidate.name}
+              role="tab"
+              type="button"
+              onClick={() => setSheetName(candidate.name)}
+            >
+              <span>{candidate.name}</span>
+              <small>{candidate.role}</small>
+            </button>
+          ))}
+        </div>
+      </ScrollFrame>
       {item.template.kind === "express-price" ? (
         <VendorInput
           sheet={sheet}

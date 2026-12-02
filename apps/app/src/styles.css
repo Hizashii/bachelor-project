@@ -684,7 +684,8 @@ h3 {
   border-collapse: separate;
   border-spacing: 0;
   min-width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
+  width: max-content;
 }
 .workbook-table th,
 .workbook-table td {
