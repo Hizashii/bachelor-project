@@ -5,40 +5,36 @@ saving files in SharePoint. Nothing here has been run against a real Microsoft t
 tested with a stand-in for SharePoint and a real PostgreSQL. `npm run check:setup` tells you which
 part of the real set-up is still missing.
 
-## 0. Hosting on Azure (once)
+## 0. Hosting on one small server (Azure)
 
-Needs an Azure subscription and `az login`. This creates a registry, a PostgreSQL server, a small
-file disk and the app, all in Poland Central (the regions a student subscription allows) (about 20 to 30 euro a month, mostly the database).
-Files are kept on the disk until the client's SharePoint is connected (section 1 onward).
+The whole product runs on one small Linux server with Docker: the app, PostgreSQL and a web front
+(Caddy) that gets a free HTTPS certificate by itself. Files are kept on the server disk until the
+client's SharePoint is connected (section 1 onward). Needs an Azure subscription and `az login`.
 
-```
-az group create -n freightdesk-rg -l polandcentral
-az deployment group create -g freightdesk-rg -f infra/main.bicep -p databasePassword=<letters and digits only>
-```
-
-The output shows the address, the registry name and the app name. The app runs a placeholder page
-until the first deploy. Let GitHub deploy without any stored password:
+Create it once (about 10 minutes; it installs and starts everything by itself on first boot):
 
 ```
-$sub = az account show --query id -o tsv
-$client = az ad app create --display-name freightdesk-deploy --query appId -o tsv
-az ad sp create --id $client
-az role assignment create --assignee $client --role Contributor --scope /subscriptions/$sub/resourceGroups/freightdesk-rg
-az ad app federated-credential create --id $client --parameters '{"name":"github-production","issuer":"https://token.actions.githubusercontent.com","subject":"repo:Hizashii/bachelor-project:environment:production","audiences":["api://AzureADTokenExchange"]}'
+az group create -n freightdesk-server-rg -l denmarkeast
+az vm create -g freightdesk-server-rg -n freightdesk-vm --image Canonical:ubuntu-24_04-lts:server:latest   --size Standard_B2ats_v2 --admin-username azureuser --generate-ssh-keys --public-ip-sku Standard   --public-ip-address-dns-name <unique-name> --nsg-rule NONE --os-disk-size-gb 30 --custom-data cloud-init.yaml
+az vm open-port -g freightdesk-server-rg -n freightdesk-vm --port 80 --priority 100
+az vm open-port -g freightdesk-server-rg -n freightdesk-vm --port 443 --priority 110
 ```
 
-In GitHub, create the environment `production` (add yourself as required reviewer) and these
-variables: `AZURE_CLIENT_ID` (`$client`), `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`,
-`AZURE_RESOURCE_GROUP` (`freightdesk-rg`), `AZURE_REGISTRY` (registry name from the output) and
-`AZURE_APP` (`freightdesk`). Then run the **Deploy** workflow from the Actions tab. It builds the
-image, switches the app to it and checks `/health`. Create the first user with:
+`cloud-init.yaml` installs Docker, adds a 2 GB swap file, clones this repository to `/opt/freight`,
+writes `/opt/freight/.env.production` (`DOMAIN=<unique-name>.denmarkeast.cloudapp.azure.com` and a random
+`DATABASE_PASSWORD`) and runs `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`.
+SSH stays closed; run commands on the server with `az vm run-command invoke` instead.
+
+Create the first administrator (prints a one-time link to choose a password):
 
 ```
-az containerapp exec -g freightdesk-rg -n freightdesk --command "node --experimental-strip-types apps/api/src/scripts/createAdmin.ts boss@client.com 'Full Name'"
+az vm run-command invoke -g freightdesk-server-rg -n freightdesk-vm --command-id RunShellScript --scripts   "cd /opt/freight && docker compose --env-file .env.production -f docker-compose.prod.yml exec -T app node --experimental-strip-types apps/api/src/scripts/createAdmin.ts boss@client.com 'Full Name'"
 ```
 
-To save money when nobody uses the system, stop the database with
-`az postgres flexible-server stop` (Azure starts it again after 7 days).
+Update after a change is pushed to `main`: `npm run deploy:server`. Publish the public website to GitHub
+Pages with `npm run deploy:site`; its Log in button points at the address in `apps/site/.env.production`.
+
+Stop paying when the demo is over: `az group delete -n freightdesk-server-rg`. Back up first if the data matters.
 
 ## 1. What you create in Microsoft Entra (the client's tenant)
 
