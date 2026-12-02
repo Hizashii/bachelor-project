@@ -23,17 +23,19 @@ const carrier: AccessContext = {
   role: "carrier",
 };
 
+const TENDER = "44444444-4444-4444-8444-444444444444";
+
 const service = () =>
   new ExchangeRateService({ documents: new Documents(createMemoryStorage()) });
 
 describe("exchange rate", () => {
   it("returns null before a rate is set", async () => {
-    expect(await service().get(carrier)).toBeNull();
+    expect(await service().get(carrier, TENDER)).toBeNull();
   });
 
   it("lets the admin set the first rate with expectedRevision 0", async () => {
     const rates = service();
-    const saved = await rates.set(master, {
+    const saved = await rates.set(master, TENDER, {
       dkkPerUsdTenThousandths: 73_000,
       expectedRevision: 0,
     });
@@ -52,11 +54,11 @@ describe("exchange rate", () => {
 
   it("appends history and bumps the revision on a second change", async () => {
     const rates = service();
-    await rates.set(master, {
+    await rates.set(master, TENDER, {
       dkkPerUsdTenThousandths: 73_000,
       expectedRevision: 0,
     });
-    const second = await rates.set(master, {
+    const second = await rates.set(master, TENDER, {
       dkkPerUsdTenThousandths: 70_500,
       expectedRevision: 1,
     });
@@ -65,52 +67,56 @@ describe("exchange rate", () => {
       [null, 73_000],
       [73_000, 70_500],
     ]);
-    expect((await rates.get(carrier))?.dkkPerUsdTenThousandths).toBe(70_500);
+    expect((await rates.get(carrier, TENDER))?.dkkPerUsdTenThousandths).toBe(
+      70_500,
+    );
   });
 
   it("refuses a consultant and a carrier", async () => {
     const rates = service();
     const input = { dkkPerUsdTenThousandths: 73_000, expectedRevision: 0 };
-    await expect(rates.set(consultant, input)).rejects.toBeInstanceOf(
+    await expect(rates.set(consultant, TENDER, input)).rejects.toBeInstanceOf(
       ExchangeRateAccessError,
     );
-    await expect(rates.set(carrier, input)).rejects.toBeInstanceOf(
+    await expect(rates.set(carrier, TENDER, input)).rejects.toBeInstanceOf(
       ExchangeRateAccessError,
     );
-    expect(await rates.get(master)).toBeNull();
+    expect(await rates.get(master, TENDER)).toBeNull();
   });
 
   it("treats a stale expectedRevision as a conflict", async () => {
     const rates = service();
-    await rates.set(master, {
+    await rates.set(master, TENDER, {
       dkkPerUsdTenThousandths: 73_000,
       expectedRevision: 0,
     });
     await expect(
-      rates.set(master, {
+      rates.set(master, TENDER, {
         dkkPerUsdTenThousandths: 71_000,
         expectedRevision: 0,
       }),
     ).rejects.toBeInstanceOf(StorageError);
-    expect((await rates.get(master))?.dkkPerUsdTenThousandths).toBe(73_000);
+    expect((await rates.get(master, TENDER))?.dkkPerUsdTenThousandths).toBe(
+      73_000,
+    );
   });
 
   it("treats an expectedRevision ahead of the stored one as a conflict", async () => {
     const rates = service();
     await expect(
-      rates.set(master, {
+      rates.set(master, TENDER, {
         dkkPerUsdTenThousandths: 73_000,
         expectedRevision: 3,
       }),
     ).rejects.toBeInstanceOf(StorageError);
-    expect(await rates.get(master)).toBeNull();
+    expect(await rates.get(master, TENDER)).toBeNull();
   });
 
   it("rejects a rate below 1.0000 and above 99.9999", async () => {
     const rates = service();
     for (const value of [9_999, 1_000_000]) {
       await expect(
-        rates.set(master, {
+        rates.set(master, TENDER, {
           dkkPerUsdTenThousandths: value,
           expectedRevision: 0,
         }),

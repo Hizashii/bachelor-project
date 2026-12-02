@@ -88,7 +88,7 @@ async function setup(options: { rate?: boolean; open?: boolean } = {}) {
     0,
   );
   if (rate) {
-    await rates.set(master, {
+    await rates.set(master, tenderId, {
       dkkPerUsdTenThousandths: 73_000,
       expectedRevision: 0,
     });
@@ -237,16 +237,16 @@ describe("sea bids", () => {
       lanes,
       rates,
     });
-    await rates.set(master, {
-      dkkPerUsdTenThousandths: 73_000,
-      expectedRevision: 0,
-    });
     const created = await tenders.create(staff, {
       name: "Empty",
       customerReference: "E-1",
       displayTimeZone: "Europe/Copenhagen",
       currency: "DKK",
       transportMode: "sea",
+    });
+    await rates.set(master, created.tender.id, {
+      dkkPerUsdTenThousandths: 73_000,
+      expectedRevision: 0,
     });
     await expect(
       bids.assertReadyToOpen(staff, created.tender.id),
@@ -257,7 +257,7 @@ describe("sea bids", () => {
     const { bids, rates, tenderId, bid, close } = await setup();
     await bids.submit(carrierA, tenderId, bid());
     await close();
-    await rates.set(master, {
+    await rates.set(master, tenderId, {
       dkkPerUsdTenThousandths: 60_000,
       expectedRevision: 1,
     });
@@ -285,7 +285,7 @@ describe("sea bids", () => {
     const { bids, rates, tenderId, bid, close } = await setup();
     await bids.submit(carrierA, tenderId, bid());
     await close();
-    await rates.set(master, {
+    await rates.set(master, tenderId, {
       dkkPerUsdTenThousandths: 60_000,
       expectedRevision: 1,
     });

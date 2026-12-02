@@ -112,7 +112,7 @@ export class SeaBidService {
     context: AccessContext,
     tenderId: string,
   ): Promise<void> {
-    if (!(await this.deps.rates.get(context))) {
+    if (!(await this.deps.rates.get(context, tenderId))) {
       throw new SeaBidError(
         "Set the exchange rate before opening a sea tender.",
       );
@@ -129,7 +129,7 @@ export class SeaBidService {
   async freezeRate(context: AccessContext, tenderId: string): Promise<number> {
     const existing = await this.readSavedRate(context, tenderId);
     if (existing !== null) return existing;
-    const rate = await this.deps.rates.get(context);
+    const rate = await this.deps.rates.get(context, tenderId);
     if (!rate) throw new SeaBidError("The exchange rate is not set.");
     try {
       await this.deps.documents.putJson(

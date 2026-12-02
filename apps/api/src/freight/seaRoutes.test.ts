@@ -23,18 +23,79 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
 
   afterAll(() => t.database.end());
 
+  const lane = {
+    countryCode: "CN",
+    city: "Shanghai",
+    quantities: { dc20: 2, dc40: 0, hc40: 0, lclCbm: 0 },
+  };
+  const charges = {
+    terminalPerCbm: 0,
+    tadPer20ft: 0,
+    terminalPerContainer: 0,
+    blFee: 0,
+    customs: 0,
+    deliveryPerCbm: 0,
+    deliveryPerContainer: 0,
+  };
+
+  async function draftSeaTender(withLanes: boolean) {
+    const headers = (await t.login("staff-sea@example.test")).headers;
+    const created = (
+      await t.app.inject({
+        method: "POST",
+        url: "/api/tenders",
+        headers,
+        payload: {
+          draft: {
+            name: "Sea bids",
+            customerReference: "SEA-2",
+            displayTimeZone: "Europe/Copenhagen",
+            currency: "DKK",
+            transportMode: "sea",
+          },
+        },
+      })
+    ).json();
+    const tenderId = created.tender.id as string;
+    let laneId = "";
+    if (withLanes) {
+      const saved = await t.app.inject({
+        method: "PUT",
+        url: `/api/tenders/${tenderId}/sea-lanes`,
+        headers,
+        payload: { lanes: [lane], expectedRevision: 0 },
+      });
+      laneId = saved.json().lanes[0].id;
+    }
+    const invited = (
+      await t.app.inject({
+        method: "POST",
+        url: `/api/tenders/${tenderId}/invitations`,
+        headers,
+        payload: { carrierCompanyIds: [carrierId], ifMatch: created.etag },
+      })
+    ).json();
+    return { headers, tenderId, laneId, etag: invited.etag as string };
+  }
+
   it("needs a sign-in for the exchange rate", async () => {
+    const { tenderId } = await draftSeaTender(false);
     expect(
-      (await t.app.inject({ method: "GET", url: "/api/exchange-rate" }))
-        .statusCode,
+      (
+        await t.app.inject({
+          method: "GET",
+          url: `/api/tenders/${tenderId}/exchange-rate`,
+        })
+      ).statusCode,
     ).toBe(401);
   });
 
-  it("returns null until the admin sets a rate, readable by a carrier", async () => {
+  it("returns null until the admin sets a rate, readable by an invited carrier", async () => {
+    const { tenderId } = await draftSeaTender(false);
     const headers = (await t.login("carrier-sea@example.test")).headers;
     const response = await t.app.inject({
       method: "GET",
-      url: "/api/exchange-rate",
+      url: `/api/tenders/${tenderId}/exchange-rate`,
       headers,
     });
     expect(response.statusCode).toBe(200);
@@ -42,6 +103,7 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
   });
 
   it("refuses a consultant and a carrier from changing the rate", async () => {
+    const { tenderId } = await draftSeaTender(false);
     for (const email of [
       "staff-sea@example.test",
       "carrier-sea@example.test",
@@ -49,7 +111,7 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
       const headers = (await t.login(email)).headers;
       const response = await t.app.inject({
         method: "PUT",
-        url: "/api/exchange-rate",
+        url: `/api/tenders/${tenderId}/exchange-rate`,
         headers,
         payload: { dkkPerUsdTenThousandths: 73_000, expectedRevision: 0 },
       });
@@ -58,35 +120,31 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
   });
 
   it("lets the admin set and change the rate and reports a stale revision", async () => {
+    const { tenderId } = await draftSeaTender(false);
+    const url = `/api/tenders/${tenderId}/exchange-rate`;
     const headers = (await t.login("admin-sea@example.test")).headers;
-    const first = await t.app.inject({
-      method: "PUT",
-      url: "/api/exchange-rate",
-      headers,
-      payload: { dkkPerUsdTenThousandths: 73_000, expectedRevision: 0 },
+    const put = (payload: object) =>
+      t.app.inject({ method: "PUT", url, headers, payload });
+    const first = await put({
+      dkkPerUsdTenThousandths: 73_000,
+      expectedRevision: 0,
     });
     expect(first.statusCode).toBe(200);
     expect(first.json()).toMatchObject({
       revision: 1,
       dkkPerUsdTenThousandths: 73_000,
     });
-    const stale = await t.app.inject({
-      method: "PUT",
-      url: "/api/exchange-rate",
-      headers,
-      payload: { dkkPerUsdTenThousandths: 71_000, expectedRevision: 0 },
-    });
-    expect(stale.statusCode).toBe(409);
-    const invalid = await t.app.inject({
-      method: "PUT",
-      url: "/api/exchange-rate",
-      headers,
-      payload: { dkkPerUsdTenThousandths: 5, expectedRevision: 1 },
-    });
-    expect(invalid.statusCode).toBe(400);
+    expect(
+      (await put({ dkkPerUsdTenThousandths: 71_000, expectedRevision: 0 }))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (await put({ dkkPerUsdTenThousandths: 5, expectedRevision: 1 }))
+        .statusCode,
+    ).toBe(400);
     const read = await t.app.inject({
       method: "GET",
-      url: "/api/exchange-rate",
+      url,
       headers: (await t.login("carrier-sea@example.test")).headers,
     });
     expect(read.json()).toMatchObject({
@@ -177,63 +235,14 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
   });
 
   describe("bids", () => {
-    const lane = {
-      countryCode: "CN",
-      city: "Shanghai",
-      quantities: { dc20: 2, dc40: 0, hc40: 0, lclCbm: 0 },
-    };
-    const charges = {
-      terminalPerCbm: 0,
-      tadPer20ft: 0,
-      terminalPerContainer: 0,
-      blFee: 0,
-      customs: 0,
-      deliveryPerCbm: 0,
-      deliveryPerContainer: 0,
-    };
-
-    async function draftSeaTender(withLanes: boolean) {
-      const headers = (await t.login("staff-sea@example.test")).headers;
-      const created = (
-        await t.app.inject({
-          method: "POST",
-          url: "/api/tenders",
-          headers,
-          payload: {
-            draft: {
-              name: "Sea bids",
-              customerReference: "SEA-2",
-              displayTimeZone: "Europe/Copenhagen",
-              currency: "DKK",
-              transportMode: "sea",
-            },
-          },
-        })
-      ).json();
-      const tenderId = created.tender.id as string;
-      let laneId = "";
-      if (withLanes) {
-        const saved = await t.app.inject({
-          method: "PUT",
-          url: `/api/tenders/${tenderId}/sea-lanes`,
-          headers,
-          payload: { lanes: [lane], expectedRevision: 0 },
-        });
-        laneId = saved.json().lanes[0].id;
-      }
-      const invited = (
-        await t.app.inject({
-          method: "POST",
-          url: `/api/tenders/${tenderId}/invitations`,
-          headers,
-          payload: { carrierCompanyIds: [carrierId], ifMatch: created.etag },
-        })
-      ).json();
-      return { headers, tenderId, laneId, etag: invited.etag as string };
-    }
-
     it("refuses to open a sea tender without lanes", async () => {
       const { headers, tenderId, etag } = await draftSeaTender(false);
+      await t.app.inject({
+        method: "PUT",
+        url: `/api/tenders/${tenderId}/exchange-rate`,
+        headers: (await t.login("admin-sea@example.test")).headers,
+        payload: { dkkPerUsdTenThousandths: 73_000, expectedRevision: 0 },
+      });
       const response = await t.app.inject({
         method: "POST",
         url: `/api/tenders/${tenderId}/open`,
@@ -245,13 +254,13 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
     });
 
     it("runs open, sealed bid, close and comparison at the saved rate", async () => {
+      const { headers, tenderId, laneId, etag } = await draftSeaTender(true);
       await t.app.inject({
         method: "PUT",
-        url: "/api/exchange-rate",
+        url: `/api/tenders/${tenderId}/exchange-rate`,
         headers: (await t.login("admin-sea@example.test")).headers,
-        payload: { dkkPerUsdTenThousandths: 70_000, expectedRevision: 1 },
+        payload: { dkkPerUsdTenThousandths: 70_000, expectedRevision: 0 },
       });
-      const { headers, tenderId, laneId, etag } = await draftSeaTender(true);
       const opened = await t.app.inject({
         method: "POST",
         url: `/api/tenders/${tenderId}/open`,
@@ -310,9 +319,9 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
       expect(closed.statusCode).toBe(200);
       await t.app.inject({
         method: "PUT",
-        url: "/api/exchange-rate",
+        url: `/api/tenders/${tenderId}/exchange-rate`,
         headers: (await t.login("admin-sea@example.test")).headers,
-        payload: { dkkPerUsdTenThousandths: 60_000, expectedRevision: 2 },
+        payload: { dkkPerUsdTenThousandths: 60_000, expectedRevision: 1 },
       });
       const comparison = await t.app.inject({
         method: "GET",

@@ -1,4 +1,4 @@
-// Sea import routes: the shared exchange rate, lanes, carrier prices and the comparison.
+// Sea import routes: the exchange rate of a tender, lanes, carrier prices and the comparison.
 
 import { exchangeRateInputSchema } from "@freight-desk/shared";
 import type { FastifyInstance } from "fastify";
@@ -20,17 +20,24 @@ export function registerSeaRoutes(
   guarded: Guard,
 ): void {
   app.get(
-    "/api/exchange-rate",
-    guarded((context) => deps.exchangeRates.get(context)),
+    "/api/tenders/:id/exchange-rate",
+    guarded(async (context, request) => {
+      const id = idParams.parse(request.params).id;
+      await deps.tenders.get(context, id);
+      return deps.exchangeRates.get(context, id);
+    }),
   );
   app.put(
-    "/api/exchange-rate",
-    guarded((context, request) =>
-      deps.exchangeRates.set(
+    "/api/tenders/:id/exchange-rate",
+    guarded(async (context, request) => {
+      const id = idParams.parse(request.params).id;
+      await deps.tenders.get(context, id);
+      return deps.exchangeRates.set(
         context,
+        id,
         exchangeRateInputSchema.parse(request.body),
-      ),
-    ),
+      );
+    }),
   );
   app.get(
     "/api/tenders/:id/sea-lanes",

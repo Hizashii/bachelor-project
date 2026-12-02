@@ -1,4 +1,4 @@
-// The one DKK per USD exchange rate used to price sea imports. Everyone signed in reads it;
+// The DKK per USD exchange rate of one sea import tender. Anyone who can open the tender reads it;
 // only a master account changes it. Every change is a new numbered file that carries the
 // full history, so a stale revision is a storage conflict instead of a silent overwrite.
 
@@ -12,9 +12,10 @@ import type { AccessContext } from "../auth/permissions.ts";
 import type { Documents } from "../storage/documents.ts";
 import { StorageError } from "../storage/errors.ts";
 
-const RATE_PREFIX = "exchange-rate-r";
-const RATE_PATTERN = /^exchange-rate-r(\d+)\.json$/i;
-const RATE_FILES = { kind: "tenders" } as const;
+const RATE_PATTERN = /^exchange-rate-[0-9a-f-]{36}-r(\d+)\.json$/i;
+
+const rateFiles = (tenderId: string) => ({ kind: "tender", tenderId }) as const;
+const ratePrefix = (tenderId: string) => `exchange-rate-${tenderId}-r`;
 
 const historyEntrySchema = z
   .object({
@@ -49,11 +50,14 @@ export class ExchangeRateService {
     this.deps = deps;
   }
 
-  async get(context: AccessContext): Promise<ExchangeRate | null> {
+  async get(
+    context: AccessContext,
+    tenderId: string,
+  ): Promise<ExchangeRate | null> {
     const files = await this.deps.documents.list(
       context,
-      RATE_FILES,
-      RATE_PREFIX,
+      rateFiles(tenderId),
+      ratePrefix(tenderId),
     );
     const latest = files
       .map((file) => ({
@@ -70,13 +74,14 @@ export class ExchangeRateService {
 
   async set(
     context: AccessContext,
+    tenderId: string,
     input: { dkkPerUsdTenThousandths: number; expectedRevision: number },
   ): Promise<ExchangeRate> {
     if (context.role !== "master") {
       throw new ExchangeRateAccessError("Only an admin can change the rate.");
     }
     const parsed = exchangeRateInputSchema.parse(input);
-    const current = await this.get(context);
+    const current = await this.get(context, tenderId);
     if ((current?.revision ?? 0) !== parsed.expectedRevision) {
       throw new StorageError("conflict", "Reload before saving again.");
     }
@@ -101,8 +106,8 @@ export class ExchangeRateService {
     // The file name carries the revision, so a stale expectedRevision collides and conflicts.
     await this.deps.documents.putJson(
       context,
-      RATE_FILES,
-      `${RATE_PREFIX}${revision}.json`,
+      rateFiles(tenderId),
+      `${ratePrefix(tenderId)}${revision}.json`,
       saved,
     );
     return saved;
