@@ -9,6 +9,7 @@
     "admin:create": "node --conditions=development --env-file-if-exists=../../.env.local --experimental-strip-types src/scripts/createAdmin.ts",
     "fixtures:excel": "node --conditions=development --experimental-strip-types src/scripts/makeTestWorkbooks.ts",
     "seed:users": "node --conditions=development --env-file-if-exists=../../.env.local --experimental-strip-types src/scripts/seedUsers.ts",
+    "seed:demo": "node --conditions=development --env-file-if-exists=../../.env.local --experimental-strip-types src/scripts/seedDemo.ts",
     "check:setup": "node --conditions=development --env-file-if-exists=../../.env.local --experimental-strip-types src/scripts/preflight.ts",
     "start": "node --env-file-if-exists=../../.env.local --experimental-strip-types src/index.ts"
   },
