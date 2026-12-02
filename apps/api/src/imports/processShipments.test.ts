@@ -11,6 +11,7 @@ import {
   type ProcessInput,
   processShipments,
 } from "./processShipments.ts";
+import { openSink } from "./sinks.ts";
 
 let dir: string;
 const csv = [
@@ -67,6 +68,33 @@ describe("processShipments", () => {
     const input = await setup({ mapping: { reference: 1 } });
     await expect(processShipments(input)).rejects.toBeInstanceOf(MappingError);
   });
+
+  it("processes a 100,000-row spreadsheet", async () => {
+    const rows = 100_000;
+    const inputPath = join(dir, "big.xlsx");
+    const sink = openSink(inputPath, "xlsx");
+    await sink.write([
+      "Forsendelsesnr",
+      "Fra postnr",
+      "Til postnr",
+      "Vægt (kg)",
+    ]);
+    for (let i = 1; i <= rows; i += 1) {
+      await sink.write([`S-${i}`, "8300", "2680", `${100 + (i % 500)},5`]);
+    }
+    await sink.close();
+    const read = { kind: "xlsx" as const };
+    const { mapping } = await inspectFile(inputPath, read);
+    const summary = await processShipments({
+      ...(await setup()),
+      inputPath,
+      outputPath: join(dir, "big-out.csv"),
+      read,
+      mapping,
+    });
+    expect(summary.rowsRead).toBe(rows);
+    expect(summary.rowsWithIssues).toBe(0);
+  }, 60_000);
 
   it("stops when cancelled", async () => {
     const controller = new AbortController();
