@@ -153,6 +153,21 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
     });
   });
 
+  it("refuses a template upload without a sign-in or that is not the template", async () => {
+    const upload = (headers?: Record<string, string>) =>
+      t.app.inject({
+        method: "POST",
+        url: "/api/sea-template/parse",
+        headers: { ...headers, "content-type": "application/octet-stream" },
+        payload: Buffer.from("not a workbook"),
+      });
+    expect((await upload()).statusCode).toBe(401);
+    const signedIn = (await t.login("carrier-sea@example.test")).headers;
+    const response = await upload(signedIn);
+    expect(response.statusCode).toBe(422);
+    expect(response.json().message).toMatch(/xlsx/);
+  });
+
   describe("lanes", () => {
     const lanes = [
       {

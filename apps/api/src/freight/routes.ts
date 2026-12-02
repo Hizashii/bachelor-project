@@ -59,6 +59,7 @@ import {
 } from "../tenders/priceTemplateExcel.ts";
 import { SeaBidError, type SeaBidService } from "../tenders/seaBids.ts";
 import { SeaLanesError, type SeaLanesService } from "../tenders/seaLanes.ts";
+import { SeaTemplateError } from "../tenders/seaTemplateImport.ts";
 import {
   TenderAccessError,
   TenderNotFoundError,
@@ -193,7 +194,11 @@ function fail(reply: FastifyReply, error: unknown) {
       "Storage is not available right now.";
     return reply.code(error.statusCode).send({ message });
   }
-  if (error instanceof SeaLanesError || error instanceof SeaBidError) {
+  if (
+    error instanceof SeaLanesError ||
+    error instanceof SeaBidError ||
+    error instanceof SeaTemplateError
+  ) {
     return reply.code(422).send({ message: error.message });
   }
   const match = FRIENDLY.find(([type]) => error instanceof type);

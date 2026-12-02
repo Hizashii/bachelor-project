@@ -3,6 +3,10 @@
 import { exchangeRateInputSchema } from "@freight-desk/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import {
+  parseSeaTemplate,
+  type SeaTemplateInput,
+} from "../tenders/seaTemplateImport.ts";
 import { buildSeaWorkbook } from "../tenders/seaWorkbook.ts";
 import type { FreightDependencies, Guard } from "./routes.ts";
 
@@ -38,6 +42,13 @@ export function registerSeaRoutes(
         exchangeRateInputSchema.parse(request.body),
       );
     }),
+  );
+  // Reads a filled-in Import Sea template and returns its rows; nothing is saved here.
+  app.post(
+    "/api/sea-template/parse",
+    guarded((_context, request) =>
+      parseSeaTemplate(request.body as SeaTemplateInput),
+    ),
   );
   app.get(
     "/api/tenders/:id/sea-lanes",
