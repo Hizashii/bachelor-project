@@ -13,3 +13,7 @@ data/e2e/
 playwright-report/
 test-results/
 tmp/
+
+# Excel files stay out of git. Only the two product templates are committed.
+*.xlsx
+!database/excel/*.xlsx
