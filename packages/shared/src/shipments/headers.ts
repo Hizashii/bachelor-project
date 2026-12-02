@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import { type ShipmentField, shipmentFieldSchema } from "./fields.ts";
+import { SYNONYMS } from "./synonyms.ts";
 
 const MAX_COLUMN_INDEX = 199;
 
@@ -20,92 +21,6 @@ export type MappingSuggestion = {
 };
 
 const MIN_PARTIAL_MATCH_LENGTH = 4;
-
-const SYNONYMS: Record<ShipmentField, readonly string[]> = {
-  reference: [
-    "reference",
-    "shipmentreference",
-    "forsendelsesnr",
-    "sagsnr",
-    "ref",
-    "shipmentid",
-    "ordrenr",
-  ],
-  carrier: ["carrier", "transportor", "vognmand", "transportfirma", "haulier"],
-  originPostcode: [
-    "originpostcode",
-    "frapostnr",
-    "afsenderpostnr",
-    "frapostnummer",
-    "originzip",
-    "fromzip",
-  ],
-  destinationPostcode: [
-    "destinationpostcode",
-    "tilpostnr",
-    "modtagerpostnr",
-    "tilpostnummer",
-    "destinationzip",
-    "tozip",
-  ],
-  collectionAt: [
-    "collectiondate",
-    "afhentningsdato",
-    "afhentning",
-    "pickupdate",
-    "afhentet",
-  ],
-  deliveryAt: [
-    "deliverydate",
-    "leveringsdato",
-    "levering",
-    "leveret",
-    "delivered",
-  ],
-  weightKg: ["weight", "vaegt", "kg", "grossweight", "bruttovaegt"],
-  pallets: ["pallets", "paller", "antalpaller", "pll", "pallet"],
-  loadingMeters: [
-    "loadingmetres",
-    "loadingmeters",
-    "ldm",
-    "lastmeter",
-    "lastmetre",
-  ],
-  cubicMeters: [
-    "cubicmetres",
-    "cubicmeters",
-    "cbm",
-    "m3",
-    "kubikmeter",
-    "volumen",
-  ],
-  packages: ["packages", "kolli", "antalkolli", "colli", "pieces", "pakker"],
-  quotedCostMinor: [
-    "freightcost",
-    "fragtpris",
-    "fragt",
-    "pris",
-    "price",
-    "cost",
-    "quotedprice",
-  ],
-  invoiceReference: [
-    "invoicereference",
-    "fakturanr",
-    "fakturanummer",
-    "invoiceno",
-    "invoice",
-    "faktura",
-  ],
-  trackingReference: [
-    "trackingreference",
-    "trackingnr",
-    "trackingnummer",
-    "tracking",
-    "sporingsnr",
-    "trackingid",
-  ],
-};
 
 export function normaliseHeader(header: string): string {
   return header
