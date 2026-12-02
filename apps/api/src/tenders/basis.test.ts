@@ -57,7 +57,7 @@ describe("shipment basis for carriers", () => {
     });
     const basis = new ShipmentBasisService({ documents, tenders });
     await basis.save(
-      staff,
+      master,
       created.tender.id,
       [{ countryCode: "DE", rows }],
       0,
