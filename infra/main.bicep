@@ -5,8 +5,8 @@
 @description('Short prefix for resource names.')
 param name string = 'freightdesk'
 
-@allowed(['westeurope', 'northeurope'])
-param location string = 'westeurope'
+@allowed(['polandcentral', 'belgiumcentral', 'italynorth'])
+param location string = 'polandcentral'
 
 @description('Image to run. The first run uses the public placeholder; the workflow replaces it.')
 param image string = 'mcr.microsoft.com/k8se/quickstart:latest'

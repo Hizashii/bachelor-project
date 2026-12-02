@@ -8,11 +8,11 @@ part of the real set-up is still missing.
 ## 0. Hosting on Azure (once)
 
 Needs an Azure subscription and `az login`. This creates a registry, a PostgreSQL server, a small
-file disk and the app, all in West Europe (about 20 to 30 euro a month, mostly the database).
+file disk and the app, all in Poland Central (the regions a student subscription allows) (about 20 to 30 euro a month, mostly the database).
 Files are kept on the disk until the client's SharePoint is connected (section 1 onward).
 
 ```
-az group create -n freightdesk-rg -l westeurope
+az group create -n freightdesk-rg -l polandcentral
 az deployment group create -g freightdesk-rg -f infra/main.bicep -p databasePassword=<letters and digits only>
 ```
 
