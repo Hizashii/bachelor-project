@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { csrfHeader } from "../../api/client";
+import type { UserRole } from "../../auth/auth";
 import {
   EmptyState,
   PageHeader,
@@ -9,6 +10,7 @@ import {
 import type { Copy, Locale } from "../../i18n";
 import { getCopy } from "../../i18n";
 import "../operational.css";
+import { LibraryPanel } from "./LibraryPanel";
 import { TemplateRegistryPanel } from "./TemplateRegistryPanel";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? "";
@@ -27,10 +29,10 @@ type StoredFile = {
   versionId: string;
 };
 
-type FileManagementProps = { locale: Locale };
+type FileManagementProps = { locale: Locale; role: UserRole };
 type FileInputChange = { currentTarget: HTMLInputElement };
 
-export function FileManagement({ locale }: FileManagementProps) {
+export function FileManagement({ locale, role }: FileManagementProps) {
   const copy = getCopy(locale);
   const [files, setFiles] = useState<StoredFile[]>([]);
   const [selectedFile, setSelectedFile] = useState<StoredFile | null>(null);
@@ -39,9 +41,9 @@ export function FileManagement({ locale }: FileManagementProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"documents" | "template">(
-    "documents",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "documents" | "library" | "template"
+  >("documents");
 
   const loadFiles = useCallback(async () => {
     setLoading(true);
@@ -190,7 +192,7 @@ export function FileManagement({ locale }: FileManagementProps) {
         role="tablist"
         aria-label={copy.filesTitle}
       >
-        {(["documents", "template"] as const).map((tab) => (
+        {(["documents", "library", "template"] as const).map((tab) => (
           <button
             key={tab}
             className={
@@ -201,13 +203,19 @@ export function FileManagement({ locale }: FileManagementProps) {
             aria-selected={activeTab === tab}
             onClick={() => setActiveTab(tab)}
           >
-            {tab === "documents" ? copy.documentsTab : copy.tenderTemplateTab}
+            {tab === "documents"
+              ? copy.documentsTab
+              : tab === "library"
+                ? copy.libraryTab
+                : copy.tenderTemplateTab}
           </button>
         ))}
       </div>
 
       {activeTab === "template" ? (
         <TemplateRegistryPanel locale={locale} />
+      ) : activeTab === "library" ? (
+        <LibraryPanel locale={locale} role={role} />
       ) : (
         <>
           <section className="cloud-upload white-card">
