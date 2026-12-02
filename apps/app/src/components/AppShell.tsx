@@ -108,9 +108,6 @@ function PrimaryNav({
           {copy.compare}
         </NavLink>
       ) : null}
-      <NavLink className="nav-link" to="/carriers">
-        {copy.exchangeRate}
-      </NavLink>
       {role === "master" ? (
         <NavLink className="nav-link" to="/admin">
           {copy.usersAdmin}

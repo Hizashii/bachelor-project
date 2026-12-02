@@ -1,9 +1,13 @@
 import type { SeaBidInput, SeaLane, SeaLaneInput } from "@freight-desk/shared";
 import { apiFetch } from "../../../api/client";
-import type { ExchangeRate } from "../../exchange/ExchangeRatePage";
 import type { SeaComparisonView } from "./seaHelpers";
 
 export type SeaLanes = { tenderId: string; revision: number; lanes: SeaLane[] };
+export type ExchangeRate = {
+  revision: number;
+  dkkPerUsdTenThousandths: number;
+  updatedAtUtc: string;
+};
 export type SeaBidView = SeaBidInput & { versionNumber: number };
 
 const JSON_HEADERS = { "content-type": "application/json" };
@@ -35,5 +39,16 @@ export const saveSeaBid = (tenderId: string, bid: SeaBidInput) =>
 export const loadSeaComparison = (tenderId: string) =>
   apiFetch<SeaComparisonView>(`/api/tenders/${tenderId}/sea-comparison`);
 
-export const loadRate = () =>
-  apiFetch<ExchangeRate | null>("/api/exchange-rate");
+export const loadRate = (tenderId: string) =>
+  apiFetch<ExchangeRate | null>(`/api/tenders/${tenderId}/exchange-rate`);
+
+export const saveRate = (
+  tenderId: string,
+  dkkPerUsdTenThousandths: number,
+  expectedRevision: number,
+) =>
+  apiFetch<ExchangeRate>(`/api/tenders/${tenderId}/exchange-rate`, {
+    method: "PUT",
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ dkkPerUsdTenThousandths, expectedRevision }),
+  });

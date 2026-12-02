@@ -112,7 +112,7 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
 test("workspace stays usable at desktop, tablet and mobile widths", async ({
   page,
 }) => {
-  const routes = ["/tenders", "/upload", "/compare", "/files", "/carriers"];
+  const routes = ["/tenders", "/upload", "/compare", "/files"];
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 1024, height: 768 },
@@ -220,12 +220,18 @@ test("upload: draft is saved and can be reopened", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("transporters keeps the staff navigation available", async ({ page }) => {
-  await page.goto("/carriers");
+test("staff navigation stays available from the tenders page", async ({
+  page,
+}) => {
+  await page.goto("/tenders");
 
-  await expect(page.getByRole("link", { name: "Upload" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sammenlign" })).toBeVisible();
-  await page.getByRole("link", { name: "Filer" }).click();
+  await expect(
+    page.getByRole("link", { name: "Upload" }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Sammenlign" }).first(),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Filer" }).first().click();
   await expect(
     page.getByRole("heading", {
       name: "Forsendelsesfiler i virksomhedens lagring",
@@ -371,9 +377,9 @@ const NAV_BY_ROLE: [string, string, string[]][] = [
   [
     "staff",
     "staff@example.test",
-    ["/tenders", "/upload", "/files", "/compare", "/carriers"],
+    ["/tenders", "/upload", "/files", "/compare"],
   ],
-  ["carrier", "dana@bluefjord.test", ["/tenders", "/carriers"]],
+  ["carrier", "dana@bluefjord.test", ["/tenders"]],
 ];
 
 for (const [role, email, routes] of NAV_BY_ROLE) {
@@ -568,4 +574,46 @@ test("staff import a shipment basis from the express workbook", async ({
     "250",
   );
   await expect(page.getByLabel("SE 0-1 kg % Economy")).toHaveValue("25");
+});
+
+test("sea tender: S&A sets up the template and the carrier fills the price side", async ({
+  page,
+}) => {
+  await page.goto("/tenders/new");
+  await page.getByLabel("Navn på udbud").fill("Sea template 2027");
+  await page.getByLabel("Kundereference").fill("SA-SEA-01");
+  await page.getByLabel("Visningstidszone").fill("Europe/Copenhagen");
+  await page.getByLabel("Valuta").selectOption("DKK");
+  await page.getByLabel("Måleenhed").selectOption("LDM");
+  await page.getByLabel("Transporttype").selectOption("sea");
+  await page.getByRole("button", { name: "Gem kladde" }).click();
+  await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
+
+  await page.getByLabel("Valutakurs (DKK pr. USD)").fill("7,3");
+  await page.getByRole("button", { name: "Gem kurs" }).click();
+  await expect(page.getByText("7,3000")).toBeVisible();
+  await page.getByLabel("Land").selectOption("CN");
+  await page
+    .getByRole("button", { name: "Tilføj skabelonens havne for landet" })
+    .click();
+  await page.getByLabel("Mængde pr. 12 mdr.: dc20").first().fill("5");
+  await page.getByRole("button", { name: "Gem oprindelser" }).click();
+  await expect(page.getByText("Gemt.")).toBeVisible();
+  await page.getByLabel("Blue Fjord").check();
+  await page.getByRole("button", { name: "Gem ændringer" }).click();
+  await expect(page.getByText("Ændringer gemt")).toBeVisible();
+  await page.getByRole("button", { name: "Åbn udbud" }).click();
+  await expect(page.getByRole("button", { name: "Luk udbud" })).toBeVisible();
+
+  await signInAs(page, "dana@bluefjord.test");
+  await page.getByRole("link", { name: "Sea template 2027" }).click();
+  await page.getByLabel("Transportørens navn").fill("Blue Fjord Line");
+  await page.getByLabel("Afgangsfrekvens").fill("Weekly");
+  await page.getByLabel("Transittid").fill("30 days");
+  await page.getByLabel("Shanghai dc20").fill("1000");
+  await expect(page.getByText("7.300,00").first()).toBeVisible();
+  await page.getByRole("button", { name: "Indsend priser" }).click();
+  await expect(
+    page.getByText("Priserne er indsendt som version 1."),
+  ).toBeVisible();
 });

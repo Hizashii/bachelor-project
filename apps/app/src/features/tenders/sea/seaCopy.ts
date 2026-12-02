@@ -49,6 +49,20 @@ const copy = {
     winner: "Tildelt",
     noBids: "Ingen bud endnu.",
     carrier: "Transportør",
+    sheetTitle: "Søtransport – import",
+    leftSide: "Udfyldes af Slinkert & Aarøe",
+    rightSide: "Udfyldes af transportøren",
+    groupPlace: "Prisoplysninger",
+    groupQty: "Mængde pr. 12 mdr.",
+    groupUsd: "Pris pr. enhed (USD)",
+    groupPerUnit: "Samlet pris pr. enhed (DKK)",
+    groupTotals: "Total pr. type og i alt (DKK)",
+    sealedNote:
+      "Transportørerne udfylder højre side. Deres priser er lukkede, til udbuddet er lukket.",
+    rateNone: "Ikke sat",
+    rateSave: "Gem kurs",
+    rateInvalid: "Skriv en kurs mellem 1,0000 og 99,9999.",
+    totalRow: "I alt",
   },
   en: {
     lanes: "Origins (sea import)",
@@ -98,7 +112,23 @@ const copy = {
     winner: "Awarded",
     noBids: "No bids yet.",
     carrier: "Carrier",
+    sheetTitle: "Sea transportation – Import",
+    leftSide: "Filled in by Slinkert & Aarøe",
+    rightSide: "Filled in by the carrier",
+    groupPlace: "Price information",
+    groupQty: "Quantity per 12 months",
+    groupUsd: "Price per type of unit (USD)",
+    groupPerUnit: "Total cost per unit (DKK)",
+    groupTotals: "Total per type and overall (DKK)",
+    sealedNote:
+      "Carriers fill in the right side. Their prices stay sealed until the tender is closed.",
+    rateNone: "Not set",
+    rateSave: "Save rate",
+    rateInvalid: "Enter a rate between 1.0000 and 99.9999.",
+    totalRow: "Total",
   },
 } as const;
 
 export const seaCopy = (locale: Locale) => copy[locale];
+
+export type SeaText = (typeof copy)[Locale];
