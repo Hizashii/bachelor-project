@@ -64,12 +64,13 @@ function canConnect(host, port) {
   });
 }
 
-function portIsFree(port) {
-  return new Promise((resolve) => {
-    const server = net.createServer();
-    server.once("error", () => resolve(false));
-    server.listen(port, () => server.close(() => resolve(true)));
-  });
+// Binding a test server can succeed even while another copy listens on 127.0.0.1 (Windows),
+// so ask the port directly, on both address families.
+async function portIsFree(port) {
+  for (const host of ["127.0.0.1", "::1"]) {
+    if (await canConnect(host, port)) return false;
+  }
+  return true;
 }
 
 async function ensurePortsFree() {
