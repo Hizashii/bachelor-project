@@ -20,6 +20,7 @@ RUN npm ci --omit=dev -w @freight-desk/api --ignore-scripts
 COPY --from=build /repo/packages/shared/dist packages/shared/dist
 COPY --from=build /repo/apps/app/dist apps/app/dist
 COPY database/migrations database/migrations
+COPY database/excel database/excel
 COPY apps/api/src apps/api/src
 RUN mkdir /data && chown node:node /data
 USER node
