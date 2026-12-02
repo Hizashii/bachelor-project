@@ -22,6 +22,7 @@
     "build": "npm run build --workspaces --if-present",
     "verify": "npm run check && npm test && npm run build && npm audit --omit=dev --audit-level=high",
     "deploy:site": "node scripts/deploy-site.mjs",
+    "deploy:server": "az vm run-command invoke -g freightdesk-server-rg -n freightdesk-vm --command-id RunShellScript --scripts \"cd /opt/freight && git pull --ff-only && docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build\"",
     "db:migrate": "npm run db:migrate -w @freight-desk/api",
     "seed:users": "npm run seed:users -w @freight-desk/api",
     "fixtures:excel": "npm run fixtures:excel -w @freight-desk/api",

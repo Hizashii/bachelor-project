@@ -19,4 +19,4 @@ tmp/
 !database/excel/*.xlsx
 
 # Server settings, created on the server only.
-.env.production
+/.env.production
