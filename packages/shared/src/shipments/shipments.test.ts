@@ -36,6 +36,12 @@ describe("dates and postcodes", () => {
     expect(parseDateTime("2026-03-05")).toBe("2026-03-05T00:00");
   });
 
+  it("reads Excel date numbers but not ordinary numbers", () => {
+    expect(parseDateTime(46001)).toBe("2025-12-10T00:00");
+    expect(parseDateTime(46001.5)).toBe("2025-12-10T12:00");
+    expect(parseDateTime(2400)).toBeNull();
+  });
+
   it("rejects impossible dates", () => {
     expect(parseDateTime("31-02-2026")).toBeNull();
   });
