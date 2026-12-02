@@ -18,6 +18,18 @@ if (!process.env.TEST_DATABASE_URL) {
   process.exit(1);
 }
 
+// The carrier test workbooks are generated, not committed.
+const fixtures = spawnSync(
+  process.execPath,
+  [
+    "--conditions=development",
+    "--experimental-strip-types",
+    "apps/api/src/scripts/makeTestWorkbooks.ts",
+  ],
+  { stdio: "inherit" },
+);
+if (fixtures.status !== 0) process.exit(fixtures.status ?? 1);
+
 async function waitForApi() {
   const deadline = Date.now() + API_STARTUP_TIMEOUT_MS;
   while (Date.now() < deadline) {
