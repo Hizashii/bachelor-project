@@ -92,7 +92,10 @@ export function TenderComparison({ locale, record, onChanged }: Props) {
       aria-labelledby="tender-comparison-title"
       className="comparison-panel"
     >
-      <h3 id="tender-comparison-title">{copy.compare}</h3>
+      <h3 id="tender-comparison-title">
+        {copy.compare} ·{" "}
+        {copy.transportModes[record.tender.transportMode ?? "road"]}
+      </h3>
       <div className="comparison-actions">
         <button
           className="button button-primary"

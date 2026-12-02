@@ -133,6 +133,10 @@ export function TenderOverview({
                 : copy.deliveryTypeWeighted
           }
         />
+        <Fact
+          label={copy.transportMode}
+          value={copy.transportModes[tender.transportMode ?? "road"]}
+        />
         <Fact label={copy.round} value={String(tender.roundNumber ?? 1)} />
         <Fact
           label={copy.deadline}

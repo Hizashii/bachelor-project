@@ -80,6 +80,7 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
   await page.getByLabel("Visningstidszone").fill("Europe/Copenhagen");
   await page.getByLabel("Valuta").selectOption("DKK");
   await page.getByLabel("Måleenhed").selectOption("LDM");
+  await page.getByLabel("Transporttype").selectOption("sea");
   await page.getByRole("button", { name: "Gem kladde" }).click();
 
   await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
@@ -87,6 +88,7 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
     page.getByRole("heading", { name: "Jylland 2027" }),
   ).toBeVisible();
   await page.reload();
+  await expect(page.getByText("Sø", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Jylland 2027" }),
   ).toBeVisible();

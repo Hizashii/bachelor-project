@@ -14,6 +14,7 @@ import {
   type TenderDraftValues,
   type TenderRecord,
   tenderCurrencies,
+  transportModes,
 } from "./tenderTypes";
 
 type TenderFormProps = { locale: Locale; tenderId?: string };
@@ -224,6 +225,24 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
               <option value="express">{copy.express}</option>
             </select>
           </Field>
+          <Field label={copy.transportMode} htmlFor="tender-transport-mode">
+            <select
+              id="tender-transport-mode"
+              value={values.transportMode ?? "road"}
+              onChange={(event) =>
+                update(
+                  "transportMode",
+                  pickOption(transportModes, event.target.value) ?? "road",
+                )
+              }
+            >
+              {transportModes.map((mode) => (
+                <option key={mode} value={mode}>
+                  {copy.transportModes[mode]}
+                </option>
+              ))}
+            </select>
+          </Field>
           <TenderField
             id="tender-round-number"
             label={copy.round}
@@ -355,6 +374,7 @@ async function loadTender(
       displayTimeZone: result.tender.displayTimeZone,
       currency: result.tender.currency,
       deliveryType: result.tender.deliveryType ?? null,
+      transportMode: result.tender.transportMode ?? "road",
       roundNumber: result.tender.roundNumber ?? 1,
       deadlineUtc: result.tender.deadlineUtc,
       shipmentBasis: result.tender.shipmentBasis,
