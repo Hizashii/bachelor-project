@@ -1,11 +1,5 @@
 import { useState } from "react";
-import type { Copy, Locale } from "../../i18n";
-import {
-  formatDkk,
-  SAMPLE_BASIS,
-  SAMPLE_OFFERS,
-  type SampleOffer,
-} from "./sampleOffers";
+import type { Copy } from "../../i18n";
 
 type PreviewCopy = Pick<
   Copy,
@@ -19,25 +13,11 @@ type PreviewCopy = Pick<
   | "publicPreviewIllustrativeLabel"
   | "publicPreviewEmptyNote"
   | "publicPreviewSignInHint"
-  | "publicPreviewCoverage"
-  | "publicPreviewAnnualPrice"
-  | "publicInputDelivery"
-  | "carrier"
-  | "publicBasisShipments"
-  | "publicBasisZones"
-  | "publicBasisPeriod"
-  | "publicOfferReceived"
 >;
 
 type Tab = "compare" | "basis" | "offers";
 
-export function IllustrativeOfferPreview({
-  copy,
-  locale,
-}: {
-  copy: PreviewCopy;
-  locale: Locale;
-}) {
+export function IllustrativeOfferPreview({ copy }: { copy: PreviewCopy }) {
   const [tab, setTab] = useState<Tab>("compare");
   return (
     <section
@@ -46,9 +26,9 @@ export function IllustrativeOfferPreview({
     >
       <PreviewHeader copy={copy} />
       <PreviewTabs copy={copy} tab={tab} onTab={setTab} />
-      <div className="preview-panel" key={tab}>
-        {tab === "compare" ? <PreviewGrid copy={copy} locale={locale} /> : null}
-        {tab === "basis" ? <PreviewBasis copy={copy} locale={locale} /> : null}
+      <div className="motion-safe:animate-freight-panel" key={tab}>
+        {tab === "compare" ? <PreviewGrid /> : null}
+        {tab === "basis" ? <PreviewEmptyPanel copy={copy} /> : null}
         {tab === "offers" ? <PreviewOffers copy={copy} /> : null}
       </div>
       <PreviewNote copy={copy} />
@@ -112,69 +92,50 @@ function PreviewTabs({
   );
 }
 
-function PreviewBasis({ copy, locale }: { copy: PreviewCopy; locale: Locale }) {
-  const facts = [
-    [
-      copy.publicBasisShipments,
-      new Intl.NumberFormat(locale).format(SAMPLE_BASIS.shipmentsPerYear),
-    ],
-    [copy.publicBasisZones, String(SAMPLE_BASIS.zones)],
-    [copy.publicBasisPeriod, SAMPLE_BASIS.period],
-  ];
+function PreviewEmptyPanel({ copy }: { copy: PreviewCopy }) {
   return (
-    <dl className="divide-y divide-freight-ink/10 px-6 py-3 text-sm tabular-nums sm:px-7">
-      {facts.map(([label, value]) => (
-        <div className="flex justify-between py-4" key={label}>
-          <dt className="text-freight-muted">{label}</dt>
-          <dd className="font-semibold">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="grid min-h-48 place-items-center px-6 py-8 text-center sm:px-7">
+      <div>
+        <p className="font-display text-xl">{copy.publicPreviewEmptyNote}</p>
+        <p className="mt-2 text-sm text-freight-muted">
+          {copy.publicPreviewSignInHint}
+        </p>
+      </div>
+    </div>
   );
 }
 
 function PreviewOffers({ copy }: { copy: PreviewCopy }) {
-  return (
-    <ul className="divide-y divide-freight-ink/10 px-6 py-3 text-sm tabular-nums sm:px-7">
-      {SAMPLE_OFFERS.map((offer) => (
-        <li className="flex justify-between py-4" key={offer.carrier}>
-          <span>{offer.carrier}</span>
-          <span className="text-freight-muted">
-            {copy.publicOfferReceived} {offer.receivedOn}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
+  return <PreviewEmptyPanel copy={copy} />;
 }
 
-function PreviewGrid({ copy, locale }: { copy: PreviewCopy; locale: Locale }) {
+function PreviewGrid() {
   return (
     <div className="px-6 py-5 sm:px-7">
       <div className="grid grid-cols-[1.1fr_1.35fr_0.75fr_0.75fr] gap-2 border-b border-freight-ink/10 pb-3 text-[0.58rem] font-bold uppercase tracking-[0.1em] text-freight-muted sm:gap-3 sm:text-[0.62rem] sm:tracking-[0.12em]">
-        <span>{copy.carrier}</span>
-        <span>{copy.publicPreviewAnnualPrice}</span>
-        <span>{copy.publicPreviewCoverage}</span>
-        <span>{copy.publicInputDelivery}</span>
+        <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
+        <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
+        <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
+        <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
       </div>
       <div className="divide-y divide-freight-ink/10">
-        {SAMPLE_OFFERS.map((offer) => (
-          <PreviewRow key={offer.carrier} offer={offer} locale={locale} />
+        {[1, 2, 3, 4].map((row) => (
+          <PreviewRow key={row} highlighted={row === 2} />
         ))}
       </div>
     </div>
   );
 }
 
-function PreviewRow({ offer, locale }: { offer: SampleOffer; locale: Locale }) {
+function PreviewRow({ highlighted }: { highlighted: boolean }) {
   return (
     <div
-      className={`grid grid-cols-[1.1fr_1.35fr_0.75fr_0.75fr] items-center gap-2 py-4 text-xs tabular-nums sm:gap-3 sm:text-sm ${offer.best ? "best-row bg-freight-sand/80 font-semibold" : "hover:bg-freight-sand/50"} transition-colors`}
+      className={`grid grid-cols-[1.1fr_1.35fr_0.75fr_0.75fr] items-center gap-2 py-4 sm:gap-3 ${highlighted ? "bg-freight-sand/80" : ""}`}
     >
-      <span>{offer.carrier}</span>
-      <span>{formatDkk(offer.annualPriceDkk, locale)}</span>
-      <span>{offer.coveragePercent} %</span>
-      <span>{offer.deliveryDays} d</span>
+      <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
+      <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
+      <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
+      <span className="h-2.5 w-4/5 rounded-full bg-freight-ink/10" />
     </div>
   );
 }

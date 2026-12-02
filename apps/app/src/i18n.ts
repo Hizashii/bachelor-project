@@ -97,7 +97,6 @@ const localeCopy = {
     publicSubtitle:
       "Fra Excel og prisskabeloner til ét samlet overblik over priser, vilkår og transportører.",
     publicSignIn: "Log ind",
-    publicSignUp: "Opret konto",
     publicHome: "Gå til Freight Desk-forsiden",
     publicCompany: "Slinkert & Aarøe",
     publicCompanyDescriptor: "LOGISTICS ADVICE",
@@ -117,10 +116,9 @@ const localeCopy = {
     publicPreviewTabBasis: "Grundlag",
     publicPreviewTabOffers: "Tilbud",
     publicPreviewTabCompare: "Sammenligning",
-    publicPreviewNote: "Eksempeldata · ikke rigtige tilbud",
-    publicPreviewIllustrativeLabel: "Eksempelvisning",
-    publicPreviewEmptyNote:
-      "Tallene er opdigtede og viser kun, hvordan en sammenligning ser ud.",
+    publicPreviewNote: "Illustrativ visning · ingen live tilbud",
+    publicPreviewIllustrativeLabel: "Strukturel visning",
+    publicPreviewEmptyNote: "Ingen live tilbud vises på forsiden.",
     publicPreviewSignInHint: "Log ind for at arbejde med dine egne udbud.",
     publicPreviewCoverage: "Dækning",
     publicPreviewAnnualPrice: "Pris / år",
@@ -625,7 +623,6 @@ const localeCopy = {
     publicSubtitle:
       "From Excel and price templates to one shared overview of prices, terms and carriers.",
     publicSignIn: "Log in",
-    publicSignUp: "Sign up",
     publicHome: "Go to the Freight Desk home page",
     publicCompany: "Slinkert & Aarøe",
     publicCompanyDescriptor: "LOGISTICS ADVICE",
@@ -645,10 +642,9 @@ const localeCopy = {
     publicPreviewTabBasis: "Basis",
     publicPreviewTabOffers: "Offers",
     publicPreviewTabCompare: "Comparison",
-    publicPreviewNote: "Sample data · not real offers",
-    publicPreviewIllustrativeLabel: "Sample view",
-    publicPreviewEmptyNote:
-      "The numbers are made up and only show what a comparison looks like.",
+    publicPreviewNote: "Illustrative view · no live offers",
+    publicPreviewIllustrativeLabel: "Structural view",
+    publicPreviewEmptyNote: "No live offers appear on the homepage.",
     publicPreviewSignInHint: "Sign in to work with your own tenders.",
     publicPreviewCoverage: "Coverage",
     publicPreviewAnnualPrice: "Price / year",

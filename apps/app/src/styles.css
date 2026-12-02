@@ -16,6 +16,8 @@
   --font-display: Georgia, "Times New Roman", serif;
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --animate-freight-rise: freight-rise 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-freight-panel: freight-panel 220ms cubic-bezier(0.22, 1, 0.36, 1)
+    both;
   --animate-freight-float: freight-float 4s ease-in-out infinite;
 }
 
@@ -37,6 +39,17 @@
   }
   50% {
     transform: translateY(-0.35rem);
+  }
+}
+
+@keyframes freight-panel {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -1161,8 +1174,4 @@ textarea {
 
 [id] {
   scroll-margin-top: 5rem;
-}
-
-.preview-panel {
-  animation: row-enter 220ms var(--ease-out) both;
 }
