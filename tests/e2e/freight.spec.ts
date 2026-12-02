@@ -645,3 +645,39 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
     page.getByText("Priserne er indsendt som version 1."),
   ).toBeVisible();
 });
+
+test("library: the admin makes a folder, uploads into a country and moves the file", async ({
+  page,
+}) => {
+  await page.goto("/files");
+  await page.getByRole("tab", { name: "Bibliotek" }).click();
+  await page.getByRole("button", { name: "China", exact: true }).click();
+  await page.getByLabel("Upload fil hertil").setInputFiles({
+    name: "kundeliste.xlsx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("demo"),
+  });
+  await expect(
+    page.getByRole("cell", { name: "kundeliste.xlsx" }),
+  ).toBeVisible();
+
+  await page.getByLabel("Mappenavn").fill("Kunder");
+  await page.getByRole("button", { name: "Opret mappe her" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sea import / China / Kunder" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "China", exact: true }).click();
+  await page
+    .getByLabel("Flyt til kundeliste.xlsx")
+    .selectOption({ label: "Sea import / China / Kunder" });
+  await expect(page.getByRole("cell", { name: "kundeliste.xlsx" })).toHaveCount(
+    0,
+  );
+
+  await page.reload();
+  await page.getByRole("tab", { name: "Bibliotek" }).click();
+  await page.getByRole("button", { name: "Kunder", exact: true }).click();
+  await expect(
+    page.getByRole("cell", { name: "kundeliste.xlsx" }),
+  ).toBeVisible();
+});

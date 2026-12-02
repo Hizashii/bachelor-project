@@ -1,0 +1,56 @@
+import type { Locale } from "../../i18n";
+
+const copy = {
+  da: {
+    title: "Bibliotek",
+    folders: "Mapper",
+    unsorted: "Ikke sorteret",
+    newFolder: "Ny mappe",
+    folderName: "Mappenavn",
+    addFolder: "Opret mappe her",
+    rename: "Omdøb",
+    deleteFolder: "Slet mappe",
+    folderNotEmpty: "Mappen er ikke tom. Flyt eller slet indholdet først.",
+    upload: "Upload fil hertil",
+    files: "Filer",
+    noFiles: "Ingen filer i denne mappe.",
+    move: "Flyt til",
+    download: "Download",
+    remove: "Slet",
+    confirmRemove: "Slet filen for altid?",
+    name: "Navn",
+    size: "Størrelse",
+    added: "Tilføjet",
+    saved: "Gemt.",
+    readOnly: "Kun en administrator kan oprette, omdøbe og flytte.",
+    failed: "Det lykkedes ikke. Prøv igen.",
+  },
+  en: {
+    title: "Library",
+    folders: "Folders",
+    unsorted: "Unsorted",
+    newFolder: "New folder",
+    folderName: "Folder name",
+    addFolder: "Create folder here",
+    rename: "Rename",
+    deleteFolder: "Delete folder",
+    folderNotEmpty:
+      "The folder is not empty. Move or delete its content first.",
+    upload: "Upload a file here",
+    files: "Files",
+    noFiles: "No files in this folder.",
+    move: "Move to",
+    download: "Download",
+    remove: "Delete",
+    confirmRemove: "Delete this file for good?",
+    name: "Name",
+    size: "Size",
+    added: "Added",
+    saved: "Saved.",
+    readOnly: "Only an admin can create, rename and move.",
+    failed: "That did not work. Please try again.",
+  },
+} as const;
+
+export const libraryCopy = (locale: Locale) => copy[locale];
+export type LibraryText = (typeof copy)[Locale];

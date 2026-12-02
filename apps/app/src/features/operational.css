@@ -1327,3 +1327,62 @@
   left: 10rem;
   min-width: 14rem;
 }
+
+.library-layout {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+}
+.library-main {
+  align-content: start;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.library-tree-list {
+  list-style: none;
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.library-folder {
+  background: none;
+  border: 0;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+.library-folder-active {
+  background: var(--color-surface-muted, #f5f3ef);
+  font-weight: 700;
+}
+.library-tools,
+.library-file-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.library-main h2 {
+  margin: 0;
+}
+.library-main input,
+.library-main select {
+  height: auto;
+  min-height: 0;
+  padding: 0.4rem 0.6rem;
+}
+.library-main .field {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+.library-tree-list .library-tree-list {
+  border-left: 1px solid var(--color-border);
+  margin-left: 0.5rem;
+}
+@media (max-width: 48rem) {
+  .library-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

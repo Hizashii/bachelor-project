@@ -110,7 +110,7 @@ export function App(): ReactElement {
               userRole={auth.user.role}
               allowedRoles={["consultant", "master"]}
             >
-              <FileManagement locale={locale} />
+              <FileManagement locale={locale} role={auth.user.role} />
             </RoleRoute>
           }
         />
