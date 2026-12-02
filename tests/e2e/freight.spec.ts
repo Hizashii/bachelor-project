@@ -91,6 +91,16 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
     page.getByRole("heading", { name: "Jylland 2027" }),
   ).toBeVisible();
 
+  await page.getByLabel("Land").selectOption("CN");
+  await page
+    .getByRole("button", { name: "Tilføj skabelonens havne for landet" })
+    .click();
+  await expect(page.getByLabel("By / havn")).toHaveCount(20);
+  await page.getByRole("button", { name: "Gem oprindelser" }).click();
+  await expect(page.getByText("Gemt.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("By / havn").first()).toHaveValue("Shanghai");
+
   await page.getByRole("link", { name: "Rediger kladde" }).click();
   await page.getByLabel("Navn på udbud").fill("Jylland 2027 opdateret");
   await page.getByRole("button", { name: "Gem kladde" }).click();

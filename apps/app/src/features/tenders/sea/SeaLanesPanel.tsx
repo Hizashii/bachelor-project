@@ -8,6 +8,7 @@ import type { Locale } from "../../../i18n";
 import { loadRate, loadSeaLanes, saveSeaLanes } from "./seaApi";
 import { seaCopy } from "./seaCopy";
 import { countryOptions, parseQuantity } from "./seaHelpers";
+import { STANDARD_SEA_PORTS } from "./seaPorts";
 
 type Row = {
   key: number;
@@ -73,6 +74,33 @@ export function SeaLanesPanel({
     setRows((current) =>
       current.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     );
+    setMessage("");
+  }
+
+  // Appends the template ports of the country chosen on the last row, skipping any already listed.
+  function addStandardPorts() {
+    const code = [...rows]
+      .reverse()
+      .find((row) => row.countryCode)?.countryCode;
+    const ports = STANDARD_SEA_PORTS[code ?? ""] ?? [];
+    setRows((current) => {
+      const listed = new Set(
+        current.map((row) => seaLaneKey(row.countryCode, row.city)),
+      );
+      const kept = current.filter((row) => row.city.trim());
+      const added = ports
+        .filter((port) => !listed.has(seaLaneKey(code ?? "", port)))
+        .map((city, index) => ({
+          ...blank(Math.max(0, ...kept.map((r) => r.key)) + 1 + index),
+          countryCode: code ?? "",
+          city,
+          dc20: "0",
+          dc40: "0",
+          hc40: "0",
+          lclCbm: "0",
+        }));
+      return [...kept, ...added].length ? [...kept, ...added] : [blank(0)];
+    });
     setMessage("");
   }
 
@@ -219,6 +247,13 @@ export function SeaLanesPanel({
             }
           >
             {t.addLane}
+          </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={addStandardPorts}
+          >
+            {t.standardPorts}
           </button>
           <button
             className="button button-primary"
