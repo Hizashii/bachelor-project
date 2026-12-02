@@ -1,0 +1,12 @@
+#cloud-config
+# First-boot setup for the server (see docs/GO_LIVE.md section 0).
+# Replace <DOMAIN> (for example freightdesk-abc.denmarkeast.cloudapp.azure.com) and <DATABASE_PASSWORD>
+# (letters and digits only) before passing this file to az vm create.
+package_update: true
+packages: [git, docker.io, docker-compose-v2]
+runcmd:
+  - fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - git clone https://github.com/Hizashii/bachelor-project.git /opt/freight
+  - printf 'DOMAIN=<DOMAIN>\nDATABASE_PASSWORD=<DATABASE_PASSWORD>\n' > /opt/freight/.env.production
+  - chmod 600 /opt/freight/.env.production
+  - cd /opt/freight && docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build > /var/log/freight-first-deploy.log 2>&1
