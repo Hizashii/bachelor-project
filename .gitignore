@@ -20,3 +20,6 @@ tmp/
 
 # Server settings, created on the server only.
 /.env.production
+
+# Loose screenshots and notes at the project root.
+/public/
