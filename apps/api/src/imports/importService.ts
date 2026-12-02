@@ -25,11 +25,12 @@ import {
 } from "./processShipments.ts";
 import {
   detectFileKind,
-  type FileKind,
+  type ReadOptions,
   readRows,
   UnreadableFileError,
 } from "./readRows.ts";
 import { type ImportManifest, saveImportToCloud } from "./saveToCloud.ts";
+import { chooseReadOptions } from "./sheets.ts";
 import type { OutputFormat } from "./sinks.ts";
 import {
   createDownloadToken,
@@ -46,7 +47,7 @@ type Session = {
   workspace: Workspace;
   originalName: string;
   inputPath: string;
-  kind: FileKind;
+  read: ReadOptions;
   inspection: FileInspection;
   options?: { mapping: ColumnMapping; format: OutputFormat };
   outputPath: string | null;
@@ -98,15 +99,16 @@ export class ImportService {
     fileName: string,
     receivedPath: string,
   ) {
-    let kind: FileKind;
+    let read: ReadOptions;
     let inputPath: string;
     let inspection: FileInspection;
     try {
       this.allow(context, "import:upload");
-      kind = await detectFileKind(receivedPath);
+      const kind = await detectFileKind(receivedPath);
       inputPath = join(workspace.dir, `original.${kind}`);
       await rename(receivedPath, inputPath);
-      inspection = await inspectFile(inputPath, { kind });
+      read = await chooseReadOptions(inputPath, kind);
+      inspection = await inspectFile(inputPath, read);
     } catch (error) {
       await removeWorkspace(workspace);
       throw error;
@@ -117,7 +119,7 @@ export class ImportService {
       workspace,
       originalName: fileName,
       inputPath,
-      kind,
+      read,
       inspection,
       outputPath: null,
       jobId: null,
@@ -128,11 +130,16 @@ export class ImportService {
 
   // What the library needs to know about an open session: where the file is and its columns.
   sourceOf(context: AccessContext, id: string) {
-    const { inputPath, originalName, kind, inspection } = this.session(
+    const { inputPath, originalName, read, inspection } = this.session(
       context,
       id,
     );
-    return { inputPath, originalName, kind, headers: inspection.headers };
+    return {
+      inputPath,
+      originalName,
+      kind: read.kind,
+      headers: inspection.headers,
+    };
   }
 
   // A small sample cleaned with the chosen mapping, so mistakes show before the full run.
@@ -143,7 +150,7 @@ export class ImportService {
   ) {
     const session = this.session(context, id);
     const split = await splitHeader(
-      readRows(session.inputPath, { kind: session.kind }),
+      readRows(session.inputPath, session.read),
       session.inspection.headerRow,
     );
     const rows: { shipment: CleanShipment; issues: RowIssue[] }[] = [];
@@ -185,7 +192,7 @@ export class ImportService {
         inputPath: session.inputPath,
         outputPath,
         format,
-        read: { kind: session.kind },
+        read: session.read,
         mapping,
         headerRow: session.inspection.headerRow,
         signal,
