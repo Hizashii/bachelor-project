@@ -84,10 +84,32 @@ export function normalisePostcode(cell: RawCell): string | null {
   return /^\d{4,5}$/.test(text) ? text : null;
 }
 
+// Excel stores a date as days since 1899-12-30. Only numbers between the years 1954 and 2119
+// count as dates, so an ordinary quantity or weight is never read as one.
+const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
+const MS_PER_DAY = 86_400_000;
+const MS_PER_MINUTE = 60_000;
+const MIN_EXCEL_DATE = 20_000;
+const MAX_EXCEL_DATE = 80_000;
+
+function fromExcelSerial(serial: number): string {
+  const minutes = Math.round((serial * MS_PER_DAY) / MS_PER_MINUTE);
+  return new Date(EXCEL_EPOCH_MS + minutes * MS_PER_MINUTE)
+    .toISOString()
+    .slice(0, 16);
+}
+
 // Dates without a time zone stay local wall-clock time: "2026-03-05T14:30".
 export function parseDateTime(cell: RawCell): string | null {
   if (cell instanceof Date) {
     return Number.isNaN(cell.getTime()) ? null : cell.toISOString();
+  }
+  if (
+    typeof cell === "number" &&
+    cell >= MIN_EXCEL_DATE &&
+    cell <= MAX_EXCEL_DATE
+  ) {
+    return fromExcelSerial(cell);
   }
   const text = cellText(cell);
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{2}))?/.exec(
