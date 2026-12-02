@@ -15,6 +15,7 @@ import {
   ImportService,
   ImportStateError,
 } from "./importService.ts";
+import { UnreadableFileError } from "./readRows.ts";
 import { createWorkspace, resolveDownload } from "./tempFiles.ts";
 
 const staff: AccessContext = {
@@ -73,6 +74,22 @@ describe("ImportService", () => {
     expect(file?.fileName).toBe("Q1 shipments-processed.xlsx");
     await expect(stat(file?.path ?? "")).resolves.toBeDefined();
     expect(storage.entries.size).toBe(0);
+  });
+
+  it("rejects a one-column text file such as an internet shortcut", async () => {
+    const service = new ImportService({
+      documents: new Documents(createMemoryStorage()),
+      permissions,
+    });
+    const workspace = await createWorkspace();
+    const received = join(workspace.dir, "upload.tmp");
+    await writeFile(
+      received,
+      "[InternetShortcut]\nURL=file:///c%3A/data/file.xlsx\n",
+    );
+    await expect(
+      service.open(staff, workspace, "file.xlsx", received),
+    ).rejects.toBeInstanceOf(UnreadableFileError);
   });
 
   it("saves to the cloud only after processing finished", async () => {
