@@ -15,12 +15,12 @@ Create it once (about 10 minutes; it installs and starts everything by itself on
 
 ```
 az group create -n freightdesk-server-rg -l denmarkeast
-az vm create -g freightdesk-server-rg -n freightdesk-vm --image Canonical:ubuntu-24_04-lts:server:latest   --size Standard_B2ats_v2 --admin-username azureuser --generate-ssh-keys --public-ip-sku Standard   --public-ip-address-dns-name <unique-name> --nsg-rule NONE --os-disk-size-gb 30 --custom-data cloud-init.yaml
+az vm create -g freightdesk-server-rg -n freightdesk-vm --image Canonical:ubuntu-24_04-lts:server:latest   --size Standard_B2ats_v2 --admin-username azureuser --generate-ssh-keys --public-ip-sku Standard   --public-ip-address-dns-name <unique-name> --nsg-rule NONE --os-disk-size-gb 30 --custom-data infra/cloud-init.yaml
 az vm open-port -g freightdesk-server-rg -n freightdesk-vm --port 80 --priority 100
 az vm open-port -g freightdesk-server-rg -n freightdesk-vm --port 443 --priority 110
 ```
 
-`cloud-init.yaml` installs Docker, adds a 2 GB swap file, clones this repository to `/opt/freight`,
+`infra/cloud-init.yaml` (fill in the two placeholders first) installs Docker, adds a 2 GB swap file, clones this repository to `/opt/freight`,
 writes `/opt/freight/.env.production` (`DOMAIN=<unique-name>.denmarkeast.cloudapp.azure.com` and a random
 `DATABASE_PASSWORD`) and runs `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`.
 SSH stays closed; run commands on the server with `az vm run-command invoke` instead.
