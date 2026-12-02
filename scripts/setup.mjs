@@ -9,6 +9,10 @@ const PORTS = [3000, 4321, 5173];
 const CONNECT_TIMEOUT_MS = 2_000;
 const DATABASE_WAIT_MS = 60_000;
 const DEFAULT_POSTGRES_PORT = 5432;
+const DOCKER_START_WAIT_MS = 120_000;
+const DOCKER_POLL_MS = 3_000;
+const WINDOWS_DOCKER_DESKTOP =
+  "C:/Program Files/Docker/Docker/Docker Desktop.exe";
 const isWindows = process.platform === "win32";
 const npm = isWindows ? "npm.cmd" : "npm";
 
@@ -87,13 +91,42 @@ async function waitForDatabase(host, port) {
   return false;
 }
 
+function dockerIsRunning() {
+  return run("docker", ["info"], { stdio: "ignore" }).status === 0;
+}
+
+// Docker is installed but its engine is often closed; open it and wait until it answers.
+async function ensureDockerRunning() {
+  if (dockerIsRunning()) return true;
+  if (isWindows && existsSync(WINDOWS_DOCKER_DESKTOP)) {
+    spawn(WINDOWS_DOCKER_DESKTOP, [], {
+      detached: true,
+      stdio: "ignore",
+    }).unref();
+  } else if (process.platform === "darwin") {
+    spawn("open", ["-a", "Docker"], { stdio: "ignore" }).unref();
+  } else {
+    return false;
+  }
+  console.log("Docker is not running. Starting Docker Desktop...");
+  const deadline = Date.now() + DOCKER_START_WAIT_MS;
+  while (Date.now() < deadline) {
+    if (dockerIsRunning()) return true;
+    await new Promise((resolve) => setTimeout(resolve, DOCKER_POLL_MS));
+  }
+  return false;
+}
+
 async function ensureDatabase() {
   const url = new URL(databaseUrl() || "postgresql://localhost");
   const port = Number(url.port || DEFAULT_POSTGRES_PORT);
   if (await canConnect(url.hostname, port)) return;
-  const docker = run("docker", ["--version"], { stdio: "ignore" });
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  if (docker.status === 0 && local && port === DEFAULT_POSTGRES_PORT) {
+  if (
+    local &&
+    port === DEFAULT_POSTGRES_PORT &&
+    (await ensureDockerRunning())
+  ) {
     console.log("PostgreSQL is not running. Starting it with Docker...");
     run("docker", ["compose", "up", "-d", "--wait", "postgres"]);
     if (await waitForDatabase(url.hostname, port)) return;
