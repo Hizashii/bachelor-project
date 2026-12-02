@@ -109,6 +109,10 @@ export class ImportService {
       await rename(receivedPath, inputPath);
       read = await chooseReadOptions(inputPath, kind);
       inspection = await inspectFile(inputPath, read);
+      // A text file with one column (for example a .url shortcut) cannot hold shipments.
+      if (inspection.headers.filter((header) => header !== "").length < 2) {
+        throw new UnreadableFileError("The file has no columns to map.");
+      }
     } catch (error) {
       await removeWorkspace(workspace);
       throw error;
