@@ -8,6 +8,19 @@ export type ExchangeRate = {
   dkkPerUsdTenThousandths: number;
   updatedAtUtc: string;
 };
+export type SeaTemplateView = {
+  countryCode: string | null;
+  vendorName: string;
+  carrierName: string;
+  departureFrequency: string;
+  transitTime: string;
+  rows: {
+    city: string;
+    quantities: { dc20: number; dc40: number; hc40: number; lclCbm: number };
+    usdCents: Record<"dc20" | "dc40" | "hc40" | "lcl", number | null>;
+    charges: Record<string, number>;
+  }[];
+};
 export type SeaBidView = SeaBidInput & { versionNumber: number };
 
 const JSON_HEADERS = { "content-type": "application/json" };
@@ -51,4 +64,11 @@ export const saveRate = (
     method: "PUT",
     headers: JSON_HEADERS,
     body: JSON.stringify({ dkkPerUsdTenThousandths, expectedRevision }),
+  });
+
+export const parseSeaTemplateFile = (file: File) =>
+  apiFetch<SeaTemplateView>("/api/sea-template/parse", {
+    method: "POST",
+    headers: { "content-type": "application/octet-stream" },
+    body: file,
   });

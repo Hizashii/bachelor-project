@@ -3,6 +3,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import ExcelJS from "exceljs";
+import { buildSeaTemplate } from "./support/seaTemplate";
 
 const shipmentsCsv = [
   "Forsendelsesnr;Fra postnr;Til postnr;Vægt (kg)",
@@ -592,11 +593,20 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
   await page.getByLabel("Valutakurs (DKK pr. USD)").fill("7,3");
   await page.getByRole("button", { name: "Gem kurs" }).click();
   await expect(page.getByText("7,3000")).toBeVisible();
-  await page.getByLabel("Land").selectOption("CN");
   await page
-    .getByRole("button", { name: "Tilføj skabelonens havne for landet" })
-    .click();
-  await page.getByLabel("Mængde pr. 12 mdr.: dc20").first().fill("5");
+    .getByLabel("Upload udfyldt skabelon (havne og mængder)")
+    .setInputFiles({
+      name: "Prisskabelon - Import Sea CN.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: await buildSeaTemplate([
+        { city: "Shanghai", cells: { D: 5 } },
+        { city: "Ningbo-Zhoushan", cells: { D: 2 } },
+      ]),
+    });
+  await expect(
+    page.getByText("2 oprindelser er læst fra filen."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Gem oprindelser" }).click();
   await expect(page.getByText("Gemt.")).toBeVisible();
   await page.getByLabel("Blue Fjord").check();
@@ -607,11 +617,29 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
 
   await signInAs(page, "dana@bluefjord.test");
   await page.getByRole("link", { name: "Sea template 2027" }).click();
-  await page.getByLabel("Transportørens navn").fill("Blue Fjord Line");
-  await page.getByLabel("Afgangsfrekvens").fill("Weekly");
-  await page.getByLabel("Transittid").fill("30 days");
-  await page.getByLabel("Shanghai dc20").fill("1000");
-  await expect(page.getByText("7.300,00").first()).toBeVisible();
+  await expect(page.getByLabel("Shanghai dc20")).toBeVisible();
+  await page.getByLabel("Upload udfyldt skabelon (priser)").setInputFiles({
+    name: "Prisskabelon - Import Sea CN.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: await buildSeaTemplate([
+      {
+        city: "Shanghai",
+        cells: {
+          H: 1000,
+          S: 3200,
+          AH: "Blue Fjord Line",
+          AI: "Weekly",
+          AJ: "30 days",
+        },
+      },
+      { city: "Ningbo-Zhoushan", cells: { H: 900, S: 3200 } },
+      { city: "Qingdao", cells: { H: 800 } },
+    ]),
+  });
+  await expect(page.getByText(/2 oprindelser er læst.*Qingdao/)).toBeVisible();
+  // 5 x (1000 x 7,3 + 3200) + 2 x (900 x 7,3 + 3200) = 72.040,00 DKK
+  await expect(page.getByText("72.040,00").first()).toBeVisible();
   await page.getByRole("button", { name: "Indsend priser" }).click();
   await expect(
     page.getByText("Priserne er indsendt som version 1."),

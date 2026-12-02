@@ -3,11 +3,12 @@
 import {
   type SeaLane,
   STANDARD_SEA_PORTS,
+  samePort,
   seaLaneKey,
 } from "@freight-desk/shared";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../../api/client";
-import { loadSeaLanes, saveSeaLanes } from "./seaApi";
+import { loadSeaLanes, type SeaTemplateView, saveSeaLanes } from "./seaApi";
 import type { SeaText } from "./seaCopy";
 import { parseQuantity } from "./seaHelpers";
 
@@ -109,6 +110,38 @@ export function useSeaLaneRows(tenderId: string, t: SeaText) {
     setMessage("");
   };
 
+  // Adds or updates the origins listed in a filled-in template, so staff can review and save.
+  const importTemplate = (parsed: SeaTemplateView) => {
+    const code = parsed.countryCode;
+    if (!code) return setMessage(t.unknownCountry);
+    setRows((current) => {
+      const next = current.filter((row) => row.city.trim());
+      let key = Math.max(-1, ...next.map((row) => row.key)) + 1;
+      for (const item of parsed.rows) {
+        const quantities = {
+          dc20: String(item.quantities.dc20),
+          dc40: String(item.quantities.dc40),
+          hc40: String(item.quantities.hc40),
+          lclCbm: String(item.quantities.lclCbm),
+        };
+        const at = next.findIndex(
+          (row) => row.countryCode === code && samePort(row.city, item.city),
+        );
+        const existing = next[at];
+        if (existing) next[at] = { ...existing, ...quantities };
+        else
+          next.push({
+            ...blank(key++),
+            countryCode: code,
+            city: item.city,
+            ...quantities,
+          });
+      }
+      return next.length ? next : [blank(0)];
+    });
+    setMessage(`${parsed.rows.length} ${t.rowsLoaded}`);
+  };
+
   async function save() {
     const lanes = rows.map((row) => ({
       countryCode: row.countryCode,
@@ -141,11 +174,13 @@ export function useSeaLaneRows(tenderId: string, t: SeaText) {
   return {
     rows,
     message,
+    setMessage,
     isDuplicate,
     change,
     remove,
     add,
     addStandardPorts,
+    importTemplate,
     save,
   };
 }
