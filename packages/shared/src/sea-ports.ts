@@ -91,3 +91,33 @@ export const STANDARD_SEA_PORTS: Record<string, readonly string[]> = {
     "Quy Nhon",
   ],
 };
+
+// Port names are compared without case, spaces or punctuation, so a template that spells a
+// port slightly differently (a missing bracket, an extra space) still matches.
+export function portKey(name: string): string {
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+const MIN_PREFIX = 5;
+
+export function samePort(a: string, b: string): boolean {
+  const first = portKey(a);
+  const second = portKey(b);
+  if (!first || !second) return false;
+  if (first === second) return true;
+  const [short, long] =
+    first.length <= second.length ? [first, second] : [second, first];
+  return short.length >= MIN_PREFIX && long.startsWith(short);
+}
+
+// The country whose standard ports best match a list of port names, or null when none do.
+export function detectSeaCountry(cities: readonly string[]): string | null {
+  let best: { code: string; hits: number } | null = null;
+  for (const [code, ports] of Object.entries(STANDARD_SEA_PORTS)) {
+    const hits = cities.filter((city) =>
+      ports.some((port) => samePort(port, city)),
+    ).length;
+    if (hits > 0 && (!best || hits > best.hits)) best = { code, hits };
+  }
+  return best?.code ?? null;
+}
