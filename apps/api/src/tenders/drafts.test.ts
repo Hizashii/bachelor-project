@@ -101,6 +101,30 @@ describe("tender draft persistence boundary", () => {
     ).rejects.toBeInstanceOf(TenderDraftValidationError);
   });
 
+  it("lets a weight band be renamed but only to a real band", async () => {
+    const service = new TenderDraftService(
+      new FakeDocuments() as unknown as PrincipalDocuments,
+    );
+    const binding = expressBinding();
+    await service.configure(staff, "t1", {
+      expressPriceTemplate: binding,
+      invitedCarrierIds: ["carrier-a"],
+    });
+    const save = (revision: number, label: string) =>
+      service.saveDraftForTender(staff, "t1", {
+        templateId: "express-price",
+        templateVersion: binding.templateVersion,
+        sourceSha256: binding.sourceSha256,
+        expectedRevision: revision,
+        values: { "express-price|DK-BE|B14": label },
+      });
+    const saved = await save(0, "0-0,2 kg");
+    expect(saved.values["express-price|DK-BE|B14"]).toBe("0-0,2 kg");
+    await expect(save(1, "light")).rejects.toBeInstanceOf(
+      TenderDraftValidationError,
+    );
+  });
+
   it("does not share commercial drafts across owners or tenders", async () => {
     const documents = new FakeDocuments();
     const service = new TenderDraftService(

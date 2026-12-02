@@ -15,6 +15,9 @@ import { getCopy } from "../../i18n";
 import { BidStatusPanel } from "./BidStatusPanel";
 import { bindTemplates } from "./bindTemplates";
 import { ShipmentBasisPanel } from "./ShipmentBasisPanel";
+import { SeaComparison } from "./sea/SeaComparison";
+import { SeaLanesPanel } from "./sea/SeaLanesPanel";
+import { SeaPriceTable } from "./sea/SeaPriceTable";
 import { TenderComparison } from "./TenderComparison";
 import type { TenderRecord } from "./tenderTypes";
 import { useBidStatus } from "./useBidStatus";
@@ -62,6 +65,14 @@ function CarrierBidPanel({
     return <CarrierOutcome locale={locale} />;
   }
   if (tender.status !== "open") return null;
+  if (tender.transportMode === "sea") {
+    return (
+      <>
+        <RoundNotice locale={locale} tender={tender} />
+        <SeaPriceTable locale={locale} tenderId={tender.id} />
+      </>
+    );
+  }
 
   async function submitBid() {
     if (!file) {
@@ -137,6 +148,7 @@ function StaffWorkflowPanel({
   onChanged: (record: TenderRecord) => void;
 }) {
   const copy = getCopy(locale);
+  const isSea = record.tender.transportMode === "sea";
   const [busy, setBusy] = useState(false);
   const [carriers, setCarriers] = useState<CarrierOption[]>([]);
   const [selected, setSelected] = useState<string[]>(
@@ -160,14 +172,16 @@ function StaffWorkflowPanel({
         },
       );
       onChanged(next);
-      if (action === "open") {
+      if (action === "open" && !isSea) {
         await bindTemplates(
           record.tender.id,
           next.tender.invitedCarrierCompanyIds,
         ).catch(() => setMessage(copy.templatesNotAttached));
       }
-    } catch {
-      setMessage(copy.requestFailed);
+    } catch (error) {
+      setMessage(
+        error instanceof ApiError ? error.message : copy.requestFailed,
+      );
     } finally {
       setBusy(false);
     }
@@ -186,9 +200,11 @@ function StaffWorkflowPanel({
       );
       onChanged(next);
       setMessage(copy.saved);
-      await bindTemplates(record.tender.id, selected).catch(() =>
-        setMessage(copy.templatesNotAttached),
-      );
+      if (!isSea) {
+        await bindTemplates(record.tender.id, selected).catch(() =>
+          setMessage(copy.templatesNotAttached),
+        );
+      }
     } catch {
       setMessage(copy.requestFailed);
     } finally {
@@ -203,6 +219,13 @@ function StaffWorkflowPanel({
         aria-labelledby="tender-workflow-title"
       >
         <h2 id="tender-workflow-title">{copy.tenders}</h2>
+        {isSea ? (
+          <SeaLanesPanel
+            locale={locale}
+            tenderId={record.tender.id}
+            editable={record.tender.status === "draft"}
+          />
+        ) : null}
         {record.tender.status === "draft" ? (
           <button
             className="button button-primary"
@@ -225,22 +248,32 @@ function StaffWorkflowPanel({
         ) : null}
         {record.tender.status === "closed" ||
         record.tender.status === "awarded" ? (
-          <TenderComparison
-            locale={locale}
-            record={record}
-            onChanged={onChanged}
-          />
+          isSea ? (
+            <SeaComparison
+              locale={locale}
+              record={record}
+              onChanged={onChanged}
+            />
+          ) : (
+            <TenderComparison
+              locale={locale}
+              record={record}
+              onChanged={onChanged}
+            />
+          )
         ) : null}
         {message ? <p role="status">{message}</p> : null}
       </section>
-      {record.tender.status === "open" || record.tender.status === "closed" ? (
+      {!isSea &&
+      (record.tender.status === "open" || record.tender.status === "closed") ? (
         <ShipmentBasisPanel
           locale={locale}
           tenderId={record.tender.id}
           role={role}
         />
       ) : null}
-      {record.tender.status === "open" || record.tender.status === "closed" ? (
+      {!isSea &&
+      (record.tender.status === "open" || record.tender.status === "closed") ? (
         <BidStatusPanel
           locale={locale}
           record={record}

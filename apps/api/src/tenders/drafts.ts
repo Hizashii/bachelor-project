@@ -1,4 +1,5 @@
 import {
+  bandBoundsOf,
   findTemplateVersion,
   parseDecimalInput,
   type TemplateVersionBinding,
@@ -559,6 +560,12 @@ function validateDraftValues(
       continue;
     }
     if (cell.address === "C7" || cell.address === "D7") continue;
+    if (isBandLabelCell(cell.address)) {
+      if (!bandBoundsOf(value)) {
+        errors[key] = 'Write the weight band like "5-10 kg" or "Over 300 kg".';
+      }
+      continue;
+    }
     const parsed = parseDecimalInput(value, "da");
     const parsedEn = parseDecimalInput(value, "en");
     if (!parsed.ok && !parsedEn.ok) {
@@ -568,12 +575,28 @@ function validateDraftValues(
   return errors;
 }
 
+// Column B of a country sheet holds the weight band names, which carriers and staff may change.
+const BAND_FIRST_ROW = 14;
+const BAND_LAST_ROW = 31;
+
+function isBandLabelCell(address: string): boolean {
+  const match = /^B(\d+)$/.exec(address);
+  const row = Number(match?.[1]);
+  return row >= BAND_FIRST_ROW && row <= BAND_LAST_ROW;
+}
+
 function editableCell(
   templateId: "customer-bidding" | "express-price",
   sheets: ReturnType<typeof verifiedTemplateView>["sheets"],
   sheetName: string,
   address: string,
 ): boolean {
+  if (
+    templateId === "express-price" &&
+    sheetName.startsWith("DK-") &&
+    isBandLabelCell(address)
+  )
+    return true;
   if (
     templateId === "express-price" &&
     (address === "C7" || (sheetName !== "Total cost" && address === "D7"))

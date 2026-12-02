@@ -54,8 +54,9 @@ export function draftInputOf(values: TenderDraftValues): TenderDraftInput {
     evaluation: null,
     shipmentTemplate: null,
     carrierRateTemplate: null,
-    shipmentBasis: values.shipmentBasis,
-    deliveryType: values.deliveryType,
+    // Express/economy and LDM/CBM describe road freight; a sea tender is priced per lane.
+    shipmentBasis: values.transportMode === "sea" ? null : values.shipmentBasis,
+    deliveryType: values.transportMode === "sea" ? null : values.deliveryType,
     transportMode: values.transportMode,
     roundNumber: values.roundNumber,
   };

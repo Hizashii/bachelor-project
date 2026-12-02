@@ -1,15 +1,28 @@
-import type {
-  WorkbookCellKind,
-  WorkbookColumn,
-  WorkbookSection,
-  WorkbookSheet,
+import {
+  bandBoundsOf,
+  parseDecimalInput,
+  type WorkbookCellKind,
+  type WorkbookColumn,
+  type WorkbookSection,
+  type WorkbookSheet,
 } from "@freight-desk/shared";
+
+export type BasisCountry = {
+  countryCode: string;
+  rows: {
+    label: string;
+    numberOfShipments: number;
+    economyShareBasisPoints: number;
+  }[];
+};
 
 export type WorkbookTableProps = {
   templateId: string;
   sheet: WorkbookSheet;
   values: Record<string, string | null>;
   errors: Record<string, string>;
+  // The shipment volumes of the tender, used to show what the prices add up to.
+  basis?: BasisCountry[];
   onChange: (cellId: string, value: string) => void;
   onBlur: (cellId: string, kind: WorkbookCellKind) => void;
 };
@@ -19,6 +32,7 @@ export function WorkbookTable({
   sheet,
   values,
   errors,
+  basis,
   onChange,
   onBlur,
 }: WorkbookTableProps) {
@@ -40,6 +54,7 @@ export function WorkbookTable({
               section={section}
               values={values}
               errors={errors}
+              basis={basis}
               onChange={onChange}
               onBlur={onBlur}
             />
@@ -56,10 +71,15 @@ function WorkbookSectionTable({
   section,
   values,
   errors,
+  basis,
   onChange,
   onBlur,
 }: WorkbookTableProps & { section: WorkbookSection }) {
   const groups = groupedColumns(section.columns);
+  const figures =
+    section.key === "parcel-cost"
+      ? bandFigures(templateId, sheet, section, values, basis)
+      : null;
   return (
     <section
       className="workbook-section"
@@ -116,7 +136,35 @@ function WorkbookSectionTable({
               key={row.key}
             >
               <th className="workbook-identifying-column" scope="row">
-                <span>{row.label}</span>
+                {figures && row.kind !== "total" ? (
+                  <input
+                    aria-label={`${sheet.name} — ${section.rowHeaderLabel ?? "Weight"} ${row.sourceRow}`}
+                    aria-invalid={
+                      errors[bandCellId(templateId, sheet, row.sourceRow)]
+                        ? true
+                        : undefined
+                    }
+                    className="workbook-input"
+                    type="text"
+                    value={
+                      values[bandCellId(templateId, sheet, row.sourceRow)] ??
+                      row.label
+                    }
+                    onChange={(event: { currentTarget: HTMLInputElement }) =>
+                      onChange(
+                        bandCellId(templateId, sheet, row.sourceRow),
+                        event.currentTarget.value,
+                      )
+                    }
+                  />
+                ) : (
+                  <span>{row.label}</span>
+                )}
+                {errors[bandCellId(templateId, sheet, row.sourceRow)] ? (
+                  <span className="workbook-cell-error" role="alert">
+                    {errors[bandCellId(templateId, sheet, row.sourceRow)]}
+                  </span>
+                ) : null}
                 <small>Row {row.sourceRow}</small>
               </th>
               {section.columns.map((column) => {
@@ -142,13 +190,14 @@ function WorkbookSectionTable({
                         role="img"
                         aria-label={
                           kind === "formula"
-                            ? `${sheet.name} ${row.label} ${column.label}: formula result not calculated`
+                            ? `${sheet.name} ${row.label} ${column.label}: ${figures?.[row.key]?.[column.key] ?? "formula result not calculated"}`
                             : `${sheet.name} ${row.label} ${column.label}: structural value`
                         }
                       >
-                        {kind === "structural"
-                          ? (row.structuralValues?.[column.key] ?? "")
-                          : ""}
+                        {figures?.[row.key]?.[column.key] ??
+                          (kind === "structural"
+                            ? (row.structuralValues?.[column.key] ?? "")
+                            : "")}
                       </span>
                     ) : (
                       <>
@@ -180,6 +229,101 @@ function WorkbookSectionTable({
       </table>
     </section>
   );
+}
+
+function bandCellId(
+  templateId: string,
+  sheet: WorkbookSheet,
+  sourceRow: number,
+): string {
+  return `${templateId}|${sheet.name}|B${sourceRow}`;
+}
+
+type Figures = Record<string, Record<string, string>>;
+
+function decimalOf(raw: string | null | undefined): number | null {
+  if (!raw || raw.trim() === "") return null;
+  const da = parseDecimalInput(raw, "da");
+  const parsed = da.ok ? da : parseDecimalInput(raw, "en");
+  return parsed.ok ? parsed.value : null;
+}
+
+const MONEY = new Intl.NumberFormat("da-DK", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+// The shipments and total of each weight band, worked out from the typed prices and the
+// tender's volumes. Each volume band is priced by the row whose weight range holds its upper
+// limit, so a carrier's own band names still give a total. Nothing here is saved.
+function bandFigures(
+  templateId: string,
+  sheet: WorkbookSheet,
+  section: WorkbookSection,
+  values: Record<string, string | null>,
+  basis: BasisCountry[] | undefined,
+): Figures | null {
+  const country = basis?.find(
+    (candidate) => `DK-${candidate.countryCode}` === sheet.name,
+  );
+  if (!country) return null;
+  const rows = section.rows.filter((row) => row.kind !== "total");
+  const bands = rows.map((row) => {
+    const label = values[bandCellId(templateId, sheet, row.sourceRow)]?.trim();
+    return {
+      row,
+      bounds: bandBoundsOf(label || row.label),
+      economy: decimalOf(
+        values[`${templateId}|${sheet.name}|C${row.sourceRow}`],
+      ),
+      express: decimalOf(
+        values[`${templateId}|${sheet.name}|D${row.sourceRow}`],
+      ),
+      shipments: 0,
+      total: 0,
+    };
+  });
+  for (const volume of country.rows) {
+    const limits = bandBoundsOf(volume.label);
+    if (!limits) continue;
+    const weight = limits.toKg ?? limits.fromKg + 1;
+    const band = bands.find(
+      (candidate) =>
+        candidate.bounds &&
+        weight > candidate.bounds.fromKg &&
+        (candidate.bounds.toKg === null || weight <= candidate.bounds.toKg),
+    );
+    if (!band) continue;
+    band.shipments += volume.numberOfShipments;
+    const share = volume.economyShareBasisPoints / 10_000;
+    band.total +=
+      band.economy === null || band.express === null
+        ? Number.NaN
+        : volume.numberOfShipments *
+          (band.economy * share + band.express * (1 - share));
+  }
+  const figures: Figures = {};
+  let shipments = 0;
+  let total = 0;
+  for (const band of bands) {
+    figures[band.row.key] = {
+      shipments: String(band.shipments),
+      total:
+        band.shipments === 0 || Number.isNaN(band.total)
+          ? ""
+          : MONEY.format(band.total),
+    };
+    shipments += band.shipments;
+    total += band.shipments === 0 || Number.isNaN(band.total) ? 0 : band.total;
+  }
+  const totalRow = section.rows.find((row) => row.kind === "total");
+  if (totalRow) {
+    figures[totalRow.key] = {
+      shipments: String(shipments),
+      total: MONEY.format(total),
+    };
+  }
+  return figures;
 }
 
 function groupedColumns(columns: WorkbookColumn[]) {

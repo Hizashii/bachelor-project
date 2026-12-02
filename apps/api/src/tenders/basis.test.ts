@@ -41,6 +41,49 @@ async function setup() {
   };
 }
 
+describe("shipment basis for carriers", () => {
+  const rows = [
+    { label: "0-1 kg", numberOfShipments: 40, economyShareBasisPoints: 5_000 },
+  ];
+
+  it("shows the volumes to an invited carrier and refuses one that was not invited", async () => {
+    const documents = new Documents(createMemoryStorage());
+    const tenders = new TenderService({ documents, permissions });
+    const created = await tenders.create(staff, {
+      name: "Basis",
+      customerReference: "B-1",
+      displayTimeZone: "Europe/Copenhagen",
+      currency: "DKK",
+    });
+    const basis = new ShipmentBasisService({ documents, tenders });
+    await basis.save(
+      staff,
+      created.tender.id,
+      [{ countryCode: "DE", rows }],
+      0,
+    );
+
+    await expect(
+      basis.getForViewer(carrier, created.tender.id),
+    ).rejects.toThrow();
+    await expect(basis.get(carrier, created.tender.id)).rejects.toBeInstanceOf(
+      BasisAccessError,
+    );
+
+    await tenders.invite(
+      staff,
+      created.tender.id,
+      [carrier.organisationId],
+      created.etag,
+    );
+    const seen = await basis.getForViewer(carrier, created.tender.id);
+    expect(seen?.countries[0]?.rows).toEqual(rows);
+    await expect(
+      basis.getForViewer(carrier, "99999999-9999-4999-8999-999999999999"),
+    ).rejects.toThrow();
+  });
+});
+
 describe("shipment basis", () => {
   it("saves new revisions, keeps only countries with shipments, and refuses a stale save", async () => {
     const { basis, tenderId } = await setup();

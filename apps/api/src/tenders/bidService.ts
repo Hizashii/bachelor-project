@@ -259,7 +259,7 @@ export class BidService {
   }
 }
 
-function assertOpen(tender: Tender): void {
+export function assertOpen(tender: Tender): void {
   if (tender.status !== "open") {
     throw new BidStateError(
       "Bids can only be submitted while the tender is open.",

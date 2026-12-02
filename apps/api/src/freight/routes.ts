@@ -48,11 +48,17 @@ import {
   type BidService,
   BidStateError,
 } from "../tenders/bidService.ts";
+import {
+  ExchangeRateAccessError,
+  type ExchangeRateService,
+} from "../tenders/exchangeRate.ts";
 import { buildComparisonPdf, buildResultWorkbook } from "../tenders/exports.ts";
 import {
   PriceTemplateWorkbookError,
   type PriceTemplateWorkbookInput,
 } from "../tenders/priceTemplateExcel.ts";
+import { SeaBidError, type SeaBidService } from "../tenders/seaBids.ts";
+import { SeaLanesError, type SeaLanesService } from "../tenders/seaLanes.ts";
 import {
   TenderAccessError,
   TenderNotFoundError,
@@ -60,6 +66,7 @@ import {
   TenderStateError,
 } from "../tenders/service.ts";
 import { readTemplateFile } from "../tenders/templateFiles.ts";
+import { registerSeaRoutes } from "./seaRoutes.ts";
 import { receiveUpload, UploadTooLargeError } from "./upload.ts";
 
 export type FreightDependencies = {
@@ -79,6 +86,9 @@ export type FreightDependencies = {
   tenders: TenderService;
   bids: BidService;
   basis: ShipmentBasisService;
+  exchangeRates: ExchangeRateService;
+  seaLanes: SeaLanesService;
+  seaBids: SeaBidService;
 };
 
 const SWEEP_EVERY_MS = 5 * 60_000;
@@ -156,6 +166,7 @@ const FRIENDLY: [new (...args: never[]) => Error, number, string][] = [
   ],
   [BidAccessError, 403, "You do not have access to that bid."],
   [BasisAccessError, 403, "Only staff can use the shipment basis."],
+  [ExchangeRateAccessError, 403, "Only an admin can change the exchange rate."],
   [BidStateError, 409, "That bid cannot be changed right now."],
   [
     PriceTemplateWorkbookError,
@@ -181,6 +192,9 @@ function fail(reply: FastifyReply, error: unknown) {
       STORAGE_MESSAGES[error.statusCode] ??
       "Storage is not available right now.";
     return reply.code(error.statusCode).send({ message });
+  }
+  if (error instanceof SeaLanesError || error instanceof SeaBidError) {
+    return reply.code(422).send({ message: error.message });
   }
   const match = FRIENDLY.find(([type]) => error instanceof type);
   const [, status, message] = match ?? [
@@ -226,7 +240,7 @@ export function registerFreightRoutes(
   registerTariffRoutes(app, deps, guarded);
 }
 
-type Guard = <T>(
+export type Guard = <T>(
   handler: (
     context: AccessContext,
     request: FastifyRequest,
@@ -291,24 +305,26 @@ function registerTenderRoutes(
   );
   app.post(
     "/api/tenders/:id/open",
-    guarded((context, request) => {
+    guarded(async (context, request) => {
       const body = tenderTransitionBody.parse(request.body);
-      return deps.tenders.open(
-        context,
-        idParams.parse(request.params).id,
-        body.ifMatch,
-      );
+      const id = idParams.parse(request.params).id;
+      const current = await deps.tenders.get(context, id);
+      if (current.tender.transportMode === "sea") {
+        await deps.seaBids.assertReadyToOpen(context, id);
+      }
+      return deps.tenders.open(context, id, body.ifMatch);
     }),
   );
   app.post(
     "/api/tenders/:id/close",
-    guarded((context, request) => {
+    guarded(async (context, request) => {
       const body = tenderTransitionBody.parse(request.body);
-      return deps.tenders.close(
-        context,
-        idParams.parse(request.params).id,
-        body.ifMatch,
-      );
+      const id = idParams.parse(request.params).id;
+      const closed = await deps.tenders.close(context, id, body.ifMatch);
+      if (closed.tender.transportMode === "sea") {
+        await deps.seaBids.freezeRate(context, id);
+      }
+      return closed;
     }),
   );
   app.post(
@@ -341,6 +357,7 @@ function registerTenderRoutes(
     ),
   );
   registerBasisRoutes(app, deps, guarded);
+  registerSeaRoutes(app, deps, guarded);
   registerAwardRoutes(app, deps, guarded);
   app.get(
     "/api/tenders/:id/bid-status",
@@ -678,6 +695,15 @@ function registerBasisRoutes(
       basis: await deps.basis.get(context, idParams.parse(request.params).id),
     })),
   );
+  app.get(
+    "/api/tenders/:id/bid-basis",
+    guarded(async (context, request) => ({
+      basis: await deps.basis.getForViewer(
+        context,
+        idParams.parse(request.params).id,
+      ),
+    })),
+  );
   app.put(
     "/api/tenders/:id/basis",
     guarded((context, request) => {
@@ -765,9 +791,16 @@ function registerAwardRoutes(
     guarded(async (context, request) => {
       const id = idParams.parse(request.params).id;
       const body = awardBody.parse(request.body);
-      const bids = await deps.bids.listSubmitted(context, id);
-      if (!bids.some((bid) => bid.carrierCompanyId === body.carrierCompanyId)) {
-        throw new BidStateError("That carrier has not submitted a bid.");
+      const current = await deps.tenders.get(context, id);
+      if (current.tender.transportMode === "sea") {
+        await deps.seaBids.assertCanAward(context, id, body.carrierCompanyId);
+      } else {
+        const bids = await deps.bids.listSubmitted(context, id);
+        if (
+          !bids.some((bid) => bid.carrierCompanyId === body.carrierCompanyId)
+        ) {
+          throw new BidStateError("That carrier has not submitted a bid.");
+        }
       }
       return deps.tenders.award(context, id, body.ifMatch, {
         carrierCompanyId: body.carrierCompanyId,

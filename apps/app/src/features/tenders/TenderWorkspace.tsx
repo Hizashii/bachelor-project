@@ -12,7 +12,7 @@ import { useAuth } from "../../auth/auth";
 import type { Locale } from "../../i18n";
 import { getCopy } from "../../i18n";
 import { SubmitBidButton } from "./SubmitBidButton";
-import { WorkbookTable } from "./WorkbookTable";
+import { type BasisCountry, WorkbookTable } from "./WorkbookTable";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? "";
 // The workbook asks for the vendor name once, on the "Total cost" sheet.
@@ -205,6 +205,16 @@ function TenderTemplateEditor({
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const role = useAuth().user?.role;
+  const [basis, setBasis] = useState<BasisCountry[]>([]);
+
+  useEffect(() => {
+    if (item.template.kind !== "express-price") return;
+    void request<{ basis: { countries: BasisCountry[] } | null }>(
+      `/api/tenders/${encodeURIComponent(tenderId)}/bid-basis`,
+    )
+      .then((result) => setBasis(result.basis?.countries ?? []))
+      .catch(() => setBasis([]));
+  }, [item.template.kind, tenderId]);
 
   const loadDraft = useCallback(async () => {
     setLoading(true);
@@ -364,6 +374,7 @@ function TenderTemplateEditor({
         sheet={sheet}
         values={values}
         errors={errors}
+        basis={basis}
         onChange={changeValue}
         onBlur={blurValue}
       />
