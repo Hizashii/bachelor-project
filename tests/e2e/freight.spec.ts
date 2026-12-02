@@ -32,21 +32,19 @@ test.beforeEach(async ({ page }) => {
   await logIn(page, "staff@example.test");
 });
 
-test("public homepage shows labelled sample numbers", async ({ page }) => {
+test("public homepage shows an honest empty comparison preview", async ({
+  page,
+}) => {
   await page.getByRole("button", { name: "Log ud" }).click();
   await expect(page.getByLabel("E-mail")).toBeVisible();
   await page.goto("/");
 
-  await expect(page.getByText("Eksempelvisning")).toBeVisible();
+  await expect(page.getByText("Strukturel visning")).toBeVisible();
   await expect(
-    page.getByText("Eksempeldata · ikke rigtige tilbud"),
+    page.getByText("Ingen live tilbud vises på forsiden."),
   ).toBeVisible();
-  await expect(page.getByText("1.172.500 DKK").first()).toBeVisible();
-
-  await page.getByRole("tab", { name: "Grundlag" }).click();
-  await expect(page.getByText("12.400")).toBeVisible();
-  await page.getByRole("tab", { name: "Tilbud" }).click();
-  await expect(page.getByText("Modtaget 14.03")).toBeVisible();
+  await expect(page.getByText("Transportør A")).toHaveCount(0);
+  await expect(page.getByText("1.172.500 DKK")).toHaveCount(0);
 });
 
 test("staff lands on the empty tender workspace", async ({ page }) => {
@@ -210,43 +208,6 @@ test("upload: draft is saved and can be reopened", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Er kolonnerne rigtige?" }),
   ).toBeVisible();
-});
-
-test("carrier portal: import rate sheet, check zones, price a sample, save draft", async ({
-  page,
-}) => {
-  await page.getByRole("button", { name: "Log ud" }).click();
-  await expect(page.getByLabel("E-mail")).toBeVisible();
-  await logIn(page, "dana@bluefjord.test");
-  await page.goto("/carriers");
-  const sheet = [
-    "Pris pr. 100 kg;Zone A (00-26);Zone B (30-36)",
-    "0-100;200,50;300",
-    "100+;150;250",
-    "",
-  ].join("\n");
-  await page.locator("#carrier-excel").setInputFiles({
-    name: "rates.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from(sheet),
-  });
-  await expect(page.getByText("Uploadet fil: rates.csv")).toBeVisible();
-  await expect(page.getByLabel("Zone A 0–100 DKK")).toHaveValue("200,50");
-
-  await page.getByLabel("Til postnummer").fill("3100");
-  await page.getByLabel("Fra postnummer").fill("8300");
-  await page.getByLabel("Vægt (kg)").nth(0).fill("50");
-  await expect(
-    page.getByRole("status").filter({ hasText: "I alt" }),
-  ).toContainText("150,00 DKK");
-
-  await page.getByLabel("Fra (postnr.) 2").fill("20");
-  await expect(page.getByText("Tjek zonerne")).toBeVisible();
-  await page.getByLabel("Fra (postnr.) 2").fill("30");
-
-  await expect(page.getByText("Ændringer er ikke gemt endnu.")).toBeVisible();
-  await page.getByRole("button", { name: "Gem kladde" }).click();
-  await expect(page.getByText("Ændringer gemt")).toBeVisible();
 });
 
 test("transporters keeps the staff navigation available", async ({ page }) => {

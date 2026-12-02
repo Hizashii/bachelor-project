@@ -1,10 +1,5 @@
 import { NavLink } from "react-router";
 import { IllustrativeOfferPreview } from "./components/public/IllustrativeOfferPreview";
-import {
-  formatDkk,
-  SAMPLE_OFFERS,
-  type SampleOffer,
-} from "./components/public/sampleOffers";
 import type { Locale } from "./i18n";
 import { getCopy } from "./i18n";
 
@@ -21,9 +16,9 @@ export function PublicLanding({ locale, onLocaleChange }: LandingProps) {
     <div className="min-h-screen overflow-hidden bg-freight-cream text-freight-ink">
       <Header copy={copy} locale={locale} onLocaleChange={onLocaleChange} />
       <main>
-        <Hero copy={copy} locale={locale} />
+        <Hero copy={copy} />
         <Proof copy={copy} />
-        <Solution copy={copy} locale={locale} />
+        <Solution copy={copy} />
         <Process copy={copy} />
         <Closing copy={copy} />
       </main>
@@ -79,16 +74,10 @@ function Header({
             onLocaleChange={onLocaleChange}
           />
           <NavLink
-            className="font-semibold text-white transition-colors hover:text-freight-gold"
+            className="rounded border border-freight-gold px-5 py-2.5 font-semibold text-freight-gold transition-colors hover:bg-freight-gold hover:text-freight-night"
             to="/login"
           >
             {copy.publicSignIn}
-          </NavLink>
-          <NavLink
-            className="rounded border border-freight-gold px-5 py-2.5 font-semibold text-freight-gold transition-colors hover:bg-freight-gold hover:text-freight-night"
-            to="/register"
-          >
-            {copy.publicSignUp}
           </NavLink>
         </nav>
       </div>
@@ -137,7 +126,7 @@ function LanguageSwitch({
   );
 }
 
-function Hero({ copy, locale }: { copy: Copy; locale: Locale }) {
+function Hero({ copy }: { copy: Copy }) {
   return (
     <section className="relative overflow-hidden bg-freight-night px-5 pb-32 pt-16 text-white sm:px-8 sm:pt-20 lg:px-10 lg:pt-24">
       <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-2 lg:gap-16">
@@ -171,12 +160,6 @@ function Hero({ copy, locale }: { copy: Copy; locale: Locale }) {
             >
               {copy.publicSignIn}
             </NavLink>
-            <NavLink
-              className="font-semibold text-white underline decoration-freight-gold underline-offset-4"
-              to="/register"
-            >
-              {copy.publicSignUp}
-            </NavLink>
           </div>
           <div className="mt-12 grid max-w-[34rem] gap-3 border-t border-white/20 pt-6 text-sm text-white/75 sm:grid-cols-2">
             <CheckItem text={copy.publicHeroPointOne} />
@@ -184,7 +167,7 @@ function Hero({ copy, locale }: { copy: Copy; locale: Locale }) {
             <CheckItem text={copy.publicHeroPointThree} />
           </div>
         </div>
-        <IllustrativeOfferPreview copy={copy} locale={locale} />
+        <IllustrativeOfferPreview copy={copy} />
       </div>
       <DottedPath />
     </section>
@@ -215,7 +198,7 @@ function ProofPoint({ text }: { text: string }) {
   );
 }
 
-function Solution({ copy, locale }: { copy: Copy; locale: Locale }) {
+function Solution({ copy }: { copy: Copy }) {
   return (
     <section
       className="bg-freight-cream px-5 py-24 sm:px-8 sm:py-32 lg:px-10"
@@ -228,7 +211,7 @@ function Solution({ copy, locale }: { copy: Copy; locale: Locale }) {
         <h2 className="max-w-6xl font-display text-[clamp(2.8rem,4.6vw,5rem)] leading-[0.96] tracking-[-0.05em]">
           {copy.publicSolutionTitle}
         </h2>
-        <SolutionVisual copy={copy} locale={locale} />
+        <SolutionVisual copy={copy} />
         <div className="mt-16 grid gap-8 sm:grid-cols-3">
           <Feature
             title={copy.publicFeatureOneTitle}
@@ -248,7 +231,7 @@ function Solution({ copy, locale }: { copy: Copy; locale: Locale }) {
   );
 }
 
-function SolutionVisual({ copy, locale }: { copy: Copy; locale: Locale }) {
+function SolutionVisual({ copy }: { copy: Copy }) {
   return (
     <div className="mt-20 grid items-center gap-7 lg:grid-cols-[1fr_auto_1fr]">
       <SpreadsheetVisual copy={copy} />
@@ -258,7 +241,7 @@ function SolutionVisual({ copy, locale }: { copy: Copy; locale: Locale }) {
       >
         <ArrowIcon />
       </span>
-      <ComparisonVisual copy={copy} locale={locale} />
+      <ComparisonVisual copy={copy} />
     </div>
   );
 }
@@ -285,8 +268,8 @@ function SpreadsheetVisual({ copy }: { copy: Copy }) {
         <span className="border-b border-freight-ink/10 bg-freight-cream p-2">
           C
         </span>
-        {SAMPLE_OFFERS.map((offer, index) => (
-          <SpreadsheetRow key={offer.carrier} row={index + 1} offer={offer} />
+        {[1, 2, 3, 4].map((row) => (
+          <SpreadsheetRow key={row} row={row} />
         ))}
       </div>
       <div className="flex gap-6 border-t border-freight-ink/10 bg-freight-cream px-4 py-3 text-xs font-semibold text-freight-muted">
@@ -299,21 +282,27 @@ function SpreadsheetVisual({ copy }: { copy: Copy }) {
   );
 }
 
-function SpreadsheetRow({ row, offer }: { row: number; offer: SampleOffer }) {
-  const cell = "border-b border-freight-ink/10 p-3 tabular-nums";
+function SpreadsheetRow({ row }: { row: number }) {
+  const cell = "border-b border-freight-ink/10 p-3";
   return (
     <>
       <span className="border-b border-r border-freight-ink/10 bg-freight-cream p-3 text-center text-freight-muted">
         {row}
       </span>
-      <span className={`${cell} border-r`}>{offer.carrier}</span>
-      <span className={`${cell} border-r`}>{offer.annualPriceDkk}</span>
-      <span className={cell}>{offer.deliveryDays}</span>
+      <span className={`${cell} border-r`}>
+        <SkeletonBar />
+      </span>
+      <span className={`${cell} border-r`}>
+        <SkeletonBar short />
+      </span>
+      <span className={cell}>
+        <SkeletonBar short />
+      </span>
     </>
   );
 }
 
-function ComparisonVisual({ copy, locale }: { copy: Copy; locale: Locale }) {
+function ComparisonVisual({ copy }: { copy: Copy }) {
   return (
     <div
       className="rounded-lg bg-freight-night p-6 text-white shadow-freight-dark-card"
@@ -332,33 +321,35 @@ function ComparisonVisual({ copy, locale }: { copy: Copy; locale: Locale }) {
         <span className="text-xs text-white/60">{copy.publicOutputBasis}</span>
       </div>
       <div className="divide-y divide-white/15">
-        {SAMPLE_OFFERS.map((offer) => (
-          <ComparisonRow key={offer.carrier} offer={offer} locale={locale} />
+        {[1, 2, 3, 4].map((row) => (
+          <ComparisonRow key={row} row={row} />
         ))}
       </div>
     </div>
   );
 }
 
-function ComparisonRow({
-  offer,
-  locale,
-}: {
-  offer: SampleOffer;
-  locale: Locale;
-}) {
+function ComparisonRow({ row }: { row: number }) {
   return (
     <div
-      className={`flex items-center justify-between gap-4 py-5 text-sm tabular-nums ${offer.best ? "best-row rounded bg-white/15 px-3 font-semibold" : ""}`}
+      className={`flex items-center justify-between gap-4 py-5 ${row === 2 ? "rounded bg-white/15 px-3" : ""}`}
     >
-      <span className="flex items-center gap-3">
+      <span className="flex min-w-0 flex-1 items-center gap-3">
         <span
-          className={`h-2.5 w-2.5 rounded-full ${offer.best ? "bg-freight-gold" : "bg-white/30"}`}
+          className={`h-2.5 w-2.5 shrink-0 rounded-full ${row === 2 ? "bg-freight-gold" : "bg-white/30"}`}
         />
-        {offer.carrier}
+        <span className="h-2.5 w-2/5 rounded-full bg-white/30" />
       </span>
-      <span>{formatDkk(offer.annualPriceDkk, locale)}</span>
+      <span className="h-2.5 w-1/4 rounded-full bg-white/30" />
     </div>
+  );
+}
+
+function SkeletonBar({ short = false }: { short?: boolean }) {
+  return (
+    <span
+      className={`block h-2.5 rounded-full bg-freight-ink/10 ${short ? "w-2/3" : "w-4/5"}`}
+    />
   );
 }
 
