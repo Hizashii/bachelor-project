@@ -16,8 +16,7 @@ import { BidStatusPanel } from "./BidStatusPanel";
 import { bindTemplates } from "./bindTemplates";
 import { ShipmentBasisPanel } from "./ShipmentBasisPanel";
 import { SeaComparison } from "./sea/SeaComparison";
-import { SeaLanesPanel } from "./sea/SeaLanesPanel";
-import { SeaPriceTable } from "./sea/SeaPriceTable";
+import { SeaTemplateSheet } from "./sea/SeaTemplateSheet";
 import { TenderComparison } from "./TenderComparison";
 import type { TenderRecord } from "./tenderTypes";
 import { useBidStatus } from "./useBidStatus";
@@ -69,7 +68,12 @@ function CarrierBidPanel({
     return (
       <>
         <RoundNotice locale={locale} tender={tender} />
-        <SeaPriceTable locale={locale} tenderId={tender.id} />
+        <SeaTemplateSheet
+          locale={locale}
+          tenderId={tender.id}
+          userRole="carrier"
+          status={tender.status}
+        />
       </>
     );
   }
@@ -220,10 +224,11 @@ function StaffWorkflowPanel({
       >
         <h2 id="tender-workflow-title">{copy.tenders}</h2>
         {isSea ? (
-          <SeaLanesPanel
+          <SeaTemplateSheet
             locale={locale}
             tenderId={record.tender.id}
-            editable={record.tender.status === "draft"}
+            userRole={role}
+            status={record.tender.status}
           />
         ) : null}
         {record.tender.status === "draft" ? (

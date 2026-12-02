@@ -1263,3 +1263,67 @@
   border: 1px solid var(--line, #d0d5dd);
   border-radius: 0.5rem;
 }
+
+.sea-rate-bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+.sea-sheet-scroll {
+  max-height: 70vh;
+  overflow: auto;
+}
+.sea-sheet {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8rem;
+  min-width: max-content;
+}
+.sea-sheet th,
+.sea-sheet td {
+  background: var(--color-surface, #fff);
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  padding: 0.35rem 0.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.sea-sheet thead th {
+  background: var(--color-surface-muted, #f5f3ef);
+  position: sticky;
+  text-align: center;
+  top: 0;
+}
+.sea-sheet input,
+.sea-sheet select {
+  min-width: 5.5rem;
+  width: 100%;
+}
+.sea-sheet .sea-left {
+  background: #e8eef5;
+}
+.sea-sheet .sea-right {
+  background: #f4ecdd;
+}
+.tender-workflow-card:has(.sea-sheet-card) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sea-sheet-card {
+  justify-self: stretch;
+  min-width: 0;
+}
+.sea-sheet .sea-sticky {
+  left: 0;
+  position: sticky;
+  text-align: left;
+  z-index: 1;
+}
+.sea-sheet .sea-sticky-first {
+  min-width: 10rem;
+}
+.sea-sheet .sea-sticky-second {
+  left: 10rem;
+  min-width: 14rem;
+}
