@@ -1,8 +1,8 @@
 // These tests prove the standard port lists name real countries and repeat no port.
 
-import { COUNTRY_CODES } from "@freight-desk/shared";
 import { describe, expect, it } from "vitest";
-import { STANDARD_SEA_PORTS } from "./seaPorts";
+import { COUNTRY_CODES } from "./sea-import.ts";
+import { STANDARD_SEA_PORTS } from "./sea-ports.ts";
 
 describe("standard sea ports", () => {
   it("lists ports only for real country codes, without repeats", () => {

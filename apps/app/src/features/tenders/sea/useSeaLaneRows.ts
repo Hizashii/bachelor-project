@@ -1,12 +1,15 @@
 // The editable origin rows of a sea tender sheet: load, edit, add the template ports, save.
 
-import { type SeaLane, seaLaneKey } from "@freight-desk/shared";
+import {
+  type SeaLane,
+  STANDARD_SEA_PORTS,
+  seaLaneKey,
+} from "@freight-desk/shared";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { loadSeaLanes, saveSeaLanes } from "./seaApi";
 import type { SeaText } from "./seaCopy";
 import { parseQuantity } from "./seaHelpers";
-import { STANDARD_SEA_PORTS } from "./seaPorts";
 
 export type LaneRow = {
   key: number;
