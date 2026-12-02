@@ -29,6 +29,12 @@ import {
   resolveDownload,
   sweepExpired,
 } from "../imports/tempFiles.ts";
+import { registerLibraryRoutes } from "../library/routes.ts";
+import {
+  LibraryAccessError,
+  LibraryInvalidError,
+  type LibraryService,
+} from "../library/service.ts";
 import { StorageError } from "../storage/errors.ts";
 import type { PricingService } from "../tariffs/pricing.ts";
 import {
@@ -90,6 +96,7 @@ export type FreightDependencies = {
   exchangeRates: ExchangeRateService;
   seaLanes: SeaLanesService;
   seaBids: SeaBidService;
+  documentLibrary: LibraryService;
 };
 
 const SWEEP_EVERY_MS = 5 * 60_000;
@@ -168,6 +175,7 @@ const FRIENDLY: [new (...args: never[]) => Error, number, string][] = [
   [BidAccessError, 403, "You do not have access to that bid."],
   [BasisAccessError, 403, "Only staff can use the shipment basis."],
   [ExchangeRateAccessError, 403, "Only an admin can change the exchange rate."],
+  [LibraryAccessError, 403, "Only an admin can organise the library."],
   [BidStateError, 409, "That bid cannot be changed right now."],
   [
     PriceTemplateWorkbookError,
@@ -197,7 +205,8 @@ function fail(reply: FastifyReply, error: unknown) {
   if (
     error instanceof SeaLanesError ||
     error instanceof SeaBidError ||
-    error instanceof SeaTemplateError
+    error instanceof SeaTemplateError ||
+    error instanceof LibraryInvalidError
   ) {
     return reply.code(422).send({ message: error.message });
   }
@@ -363,6 +372,7 @@ function registerTenderRoutes(
   );
   registerBasisRoutes(app, deps, guarded);
   registerSeaRoutes(app, deps, guarded);
+  registerLibraryRoutes(app, deps, guarded);
   registerAwardRoutes(app, deps, guarded);
   app.get(
     "/api/tenders/:id/bid-status",

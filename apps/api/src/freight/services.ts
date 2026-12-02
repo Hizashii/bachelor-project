@@ -3,6 +3,7 @@
 import { permissions } from "../auth/permissions.ts";
 import { ImportService } from "../imports/importService.ts";
 import { ImportLibrary } from "../imports/library.ts";
+import { LibraryService } from "../library/service.ts";
 import { Documents } from "../storage/documents.ts";
 import type { StorageAdapter } from "../storage/types.ts";
 import { PricingService } from "../tariffs/pricing.ts";
@@ -38,6 +39,7 @@ export function createFreightServices(
     basis: new ShipmentBasisService({ documents, tenders }),
     exchangeRates,
     seaLanes,
+    documentLibrary: new LibraryService({ documents }),
     seaBids: new SeaBidService({
       documents,
       permissions,

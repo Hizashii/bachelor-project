@@ -19,6 +19,7 @@ export const storageDestinationSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("import-mappings") }),
   z.object({ kind: z.literal("exports") }),
   z.object({ kind: z.literal("audits") }),
+  z.object({ kind: z.literal("library") }),
 ]);
 
 export type StorageDestination = z.infer<typeof storageDestinationSchema>;
@@ -158,6 +159,8 @@ export function destinationPath(destination: StorageDestination): string[] {
       return ["exports"];
     case "audits":
       return ["audits"];
+    case "library":
+      return ["library"];
   }
 }
 
@@ -195,5 +198,6 @@ export function destinationFromPath(path: string): StorageDestination | null {
   if (path === "invoice-control") return { kind: "invoice-control" };
   if (path === "exports") return { kind: "exports" };
   if (path === "audits") return { kind: "audits" };
+  if (path === "library") return { kind: "library" };
   return null;
 }
