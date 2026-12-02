@@ -180,7 +180,8 @@ function rowValues(
   values: ExcelJS.CellValue[] | { [k: string]: ExcelJS.CellValue },
 ): RawCell[] {
   const cells = Array.isArray(values) ? values.slice(1) : [];
-  return cells.map(plainValue);
+  // Array.from fills the gaps Excel leaves for empty cells; map would keep them as holes.
+  return Array.from(cells, plainValue);
 }
 
 function plainValue(value: ExcelJS.CellValue | undefined): RawCell {
