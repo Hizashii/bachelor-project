@@ -21,6 +21,8 @@ export type ReadOptions = {
   kind: FileKind;
   delimiter?: CsvDelimiter;
   encoding?: "utf-8" | "windows-1252";
+  // Which worksheet of an Excel file to read, counted from 0. Defaults to the first.
+  sheet?: number;
 };
 
 export class UnreadableFileError extends Error {}
@@ -64,7 +66,9 @@ export async function* readRows(
   options: ReadOptions,
 ): AsyncGenerator<RawCell[]> {
   const rows =
-    options.kind === "xlsx" ? readXlsx(path) : readCsv(path, options);
+    options.kind === "xlsx"
+      ? readXlsx(path, options.sheet ?? 0)
+      : readCsv(path, options);
   let count = 0;
   for await (const row of rows) {
     count += 1;
@@ -121,7 +125,10 @@ function guessEncoding(sample: Buffer): "utf-8" | "windows-1252" {
 // The streaming reader needs workbook.xml before the sheets inside the zip. Files that
 // order it differently are read with the regular reader instead, which holds the whole
 // sheet in memory, so it is used only when the expanded size is small.
-async function* readXlsx(path: string): AsyncGenerator<RawCell[]> {
+async function* readXlsx(
+  path: string,
+  sheet: number,
+): AsyncGenerator<RawCell[]> {
   let expanded: number;
   try {
     expanded = await assertSafeXlsx(path);
@@ -134,31 +141,41 @@ async function* readXlsx(path: string): AsyncGenerator<RawCell[]> {
   }
   let yielded = false;
   try {
-    for await (const row of streamXlsx(path)) {
+    for await (const row of streamXlsx(path, sheet)) {
       yielded = true;
       yield row;
     }
   } catch (error) {
     if (yielded) throw unreadableExcel(error);
     if (expanded > importLimits.maxFallbackBytes) throw unreadableExcel(error);
-    yield* loadXlsx(path);
+    yield* loadXlsx(path, sheet);
   }
 }
 
-async function* streamXlsx(path: string): AsyncGenerator<RawCell[]> {
+async function* streamXlsx(
+  path: string,
+  sheet: number,
+): AsyncGenerator<RawCell[]> {
   const reader = new ExcelJS.stream.xlsx.WorkbookReader(path, {
     sharedStrings: "cache",
     hyperlinks: "ignore",
     styles: "ignore",
     worksheets: "emit",
   });
-  for await (const sheet of reader) {
-    for await (const row of sheet) yield rowValues(row.values);
-    return;
+  let index = 0;
+  for await (const worksheet of reader) {
+    if (index === sheet) {
+      for await (const row of worksheet) yield rowValues(row.values);
+      return;
+    }
+    index += 1;
   }
 }
 
-async function* loadXlsx(path: string): AsyncGenerator<RawCell[]> {
+async function* loadXlsx(
+  path: string,
+  sheet: number,
+): AsyncGenerator<RawCell[]> {
   const book = new ExcelJS.Workbook();
   try {
     await book.xlsx.readFile(path);
@@ -166,7 +183,7 @@ async function* loadXlsx(path: string): AsyncGenerator<RawCell[]> {
     throw unreadableExcel(error);
   }
   const rows: RawCell[][] = [];
-  book.worksheets[0]?.eachRow({ includeEmpty: true }, (row) => {
+  book.worksheets[sheet]?.eachRow({ includeEmpty: true }, (row) => {
     rows.push(rowValues(row.values));
   });
   yield* rows;
@@ -176,7 +193,7 @@ function unreadableExcel(_cause: unknown): UnreadableFileError {
   return new UnreadableFileError("The Excel file could not be read.");
 }
 
-function rowValues(
+export function rowValues(
   values: ExcelJS.CellValue[] | { [k: string]: ExcelJS.CellValue },
 ): RawCell[] {
   const cells = Array.isArray(values) ? values.slice(1) : [];
