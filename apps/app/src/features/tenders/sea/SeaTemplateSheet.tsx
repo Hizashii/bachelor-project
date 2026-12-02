@@ -4,6 +4,7 @@
 import type { SeaLane } from "@freight-desk/shared";
 import { useState } from "react";
 import type { UserRole } from "../../../auth/auth";
+import { ScrollFrame } from "../../../components/ScrollFrame";
 import type { Locale } from "../../../i18n";
 import { formatRate } from "../../exchange/exchangeRateFormat";
 import { SeaLeftCells } from "./SeaLeftCells";
@@ -73,7 +74,7 @@ export function SeaTemplateSheet({
           onError={isCarrier ? prices.setMessage : lanes.setMessage}
         />
       ) : null}
-      <div className="sea-sheet-scroll">
+      <ScrollFrame className="sea-sheet-scroll">
         <table className="sea-sheet">
           <SheetHead t={t} />
           <tbody>
@@ -102,13 +103,13 @@ export function SeaTemplateSheet({
           {isCarrier && prices.result ? (
             <tfoot>
               <tr>
-                <th colSpan={25}>{t.totalRow}</th>
+                <th colSpan={26}>{t.totalRow}</th>
                 <td>{formatMoney(prices.result.totalOre, locale)}</td>
               </tr>
             </tfoot>
           ) : null}
         </table>
-      </div>
+      </ScrollFrame>
       <SheetActions
         t={t}
         editLanes={editLanes}
@@ -125,7 +126,7 @@ function SheetHead({ t }: { t: SeaText }) {
   return (
     <thead>
       <tr className="sea-side-row">
-        <th colSpan={6} className="sea-left">
+        <th colSpan={7} className="sea-left">
           {t.leftSide}
         </th>
         <th colSpan={20} className="sea-right">
@@ -134,7 +135,7 @@ function SheetHead({ t }: { t: SeaText }) {
       </tr>
       <tr>
         <th colSpan={2}>{t.groupPlace}</th>
-        <th colSpan={4}>{t.groupQty}</th>
+        <th colSpan={5}>{t.groupQty}</th>
         <th colSpan={4}>{t.groupUsd}</th>
         <th colSpan={7}>{t.charges}</th>
         <th colSpan={4}>{t.groupPerUnit}</th>
@@ -146,6 +147,7 @@ function SheetHead({ t }: { t: SeaText }) {
         {quantities.map((name) => (
           <th key={`q${name}`}>{name}</th>
         ))}
+        <th />
         {[t.qty20, t.qty40dc, t.qty40hc, t.usdLcl].map((name) => (
           <th key={`u${name}`}>{name}</th>
         ))}

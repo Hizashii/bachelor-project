@@ -6,6 +6,7 @@ import {
   type WorkbookSection,
   type WorkbookSheet,
 } from "@freight-desk/shared";
+import { ScrollFrame } from "../../components/ScrollFrame";
 
 export type BasisCountry = {
   countryCode: string;
@@ -37,7 +38,7 @@ export function WorkbookTable({
   onBlur,
 }: WorkbookTableProps) {
   return (
-    <div className="workbook-table-scroll">
+    <ScrollFrame className="workbook-table-scroll">
       {sheet.notes ? (
         <div className="workbook-source-notes">
           {sheet.notes.map((note) => (
@@ -61,7 +62,7 @@ export function WorkbookTable({
           </div>
         ))}
       </div>
-    </div>
+    </ScrollFrame>
   );
 }
 
