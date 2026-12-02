@@ -171,6 +171,49 @@ describe("shipment basis", () => {
     ).rejects.toThrow(/Only a master account/);
   });
 
+  it("lets a consultant add a shipment row only with an Economy percentage already used in that country", async () => {
+    const { basis, tenderId } = await setup();
+    const row = (id: string, countryCode: string, share: number) => ({
+      id,
+      countryCode,
+      label: "0-1 kg",
+      numberOfShipments: 5,
+      economyShareBasisPoints: share,
+    });
+    const grouped = [
+      {
+        countryCode: "DE",
+        rows: [
+          {
+            label: "0-1 kg",
+            numberOfShipments: 5,
+            economyShareBasisPoints: 2_500,
+          },
+        ],
+      },
+    ];
+    const first = await basis.save(master, tenderId, grouped, 0, [
+      row("DE:raw-1", "DE", 2_500),
+    ]);
+    const add = (extra: ReturnType<typeof row>) =>
+      basis.save(staff, tenderId, grouped, first.revision, [
+        row("DE:raw-1", "DE", 2_500),
+        extra,
+      ]);
+
+    await expect(add(row("DE:raw-2", "DE", 4_000))).rejects.toThrow(
+      /Only a master account/,
+    );
+    await expect(add(row("SE:raw-1", "SE", 2_500))).rejects.toThrow(
+      /Only a master account/,
+    );
+    const saved = await add(row("DE:raw-2", "DE", 2_500));
+    expect(saved.rawShipments.map((item) => item.id)).toEqual([
+      "DE:raw-1",
+      "DE:raw-2",
+    ]);
+  });
+
   it("is not visible to carriers", async () => {
     const { basis, tenderId } = await setup();
     await expect(basis.get(carrier, tenderId)).rejects.toBeInstanceOf(

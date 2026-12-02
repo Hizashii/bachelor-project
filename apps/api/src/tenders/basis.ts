@@ -101,51 +101,7 @@ export class ShipmentBasisService {
   ): Promise<ShipmentBasis> {
     const current = await this.get(context, tenderId);
     if (context.role !== "master" && current) {
-      const currentShares = new Map(
-        current.rawShipments.map((row) => [
-          row.id,
-          row.economyShareBasisPoints,
-        ]),
-      );
-      const currentGroupedShares = new Map(
-        current.countries.flatMap((country) =>
-          country.rows.map(
-            (row) =>
-              [
-                `${country.countryCode}:${row.label}`,
-                row.economyShareBasisPoints,
-              ] as const,
-          ),
-        ),
-      );
-      for (const row of rawShipments) {
-        const previous =
-          currentShares.get(row.id) ??
-          currentGroupedShares.get(`${row.countryCode}:${row.label}`);
-        if (
-          previous === undefined ||
-          previous !== row.economyShareBasisPoints
-        ) {
-          throw new BasisAccessError(
-            "Only a master account can change the Economy percentage.",
-          );
-        }
-      }
-      for (const country of countries) {
-        for (const row of country.rows) {
-          const previous = currentGroupedShares.get(
-            `${country.countryCode}:${row.label}`,
-          );
-          if (
-            previous === undefined ||
-            previous !== row.economyShareBasisPoints
-          ) {
-            throw new BasisAccessError(
-              "Only a master account can change the Economy percentage.",
-            );
-          }
-        }
-      }
+      assertEconomySharesUnchanged(current, countries, rawShipments);
     }
     if (context.role !== "master" && !current) {
       throw new BasisAccessError(
@@ -181,6 +137,59 @@ export class ShipmentBasisService {
       throw new BasisAccessError("Only staff can see the shipment basis.");
     }
     await this.deps.tenders.get(context, tenderId);
+  }
+}
+
+const ECONOMY_LOCKED =
+  "Only a master account can change the Economy percentage.";
+
+// Other staff may edit and add shipments, but never introduce an Economy percentage: a row
+// keeps its share, and a new row must use a share already in use for its country.
+function assertEconomySharesUnchanged(
+  current: ShipmentBasis,
+  countries: BasisCountry[],
+  rawShipments: RawShipmentRow[],
+): void {
+  const known = new Map<string, number>();
+  const inUse = new Map<string, Set<number>>();
+  const remember = (country: string, key: string, share: number) => {
+    known.set(key, share);
+    inUse.set(country, (inUse.get(country) ?? new Set()).add(share));
+  };
+  for (const row of current.rawShipments) {
+    remember(row.countryCode, row.id, row.economyShareBasisPoints);
+  }
+  for (const country of current.countries) {
+    for (const row of country.rows) {
+      const key = `${country.countryCode}:${row.label}`;
+      remember(country.countryCode, key, row.economyShareBasisPoints);
+    }
+  }
+  const allowed = (
+    country: string,
+    previous: number | undefined,
+    share: number,
+  ) =>
+    previous === undefined
+      ? inUse.get(country)?.has(share) === true
+      : previous === share;
+
+  for (const row of rawShipments) {
+    const previous =
+      known.get(row.id) ?? known.get(`${row.countryCode}:${row.label}`);
+    if (!allowed(row.countryCode, previous, row.economyShareBasisPoints)) {
+      throw new BasisAccessError(ECONOMY_LOCKED);
+    }
+  }
+  for (const country of countries) {
+    for (const row of country.rows) {
+      const previous = known.get(`${country.countryCode}:${row.label}`);
+      if (
+        !allowed(country.countryCode, previous, row.economyShareBasisPoints)
+      ) {
+        throw new BasisAccessError(ECONOMY_LOCKED);
+      }
+    }
   }
 }
 
