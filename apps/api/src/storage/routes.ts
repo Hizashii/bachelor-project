@@ -3,11 +3,11 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { Principal, StorageAdapter } from "./types.ts";
+import type { Principal, StorageFileAccess } from "./types.ts";
 import { destinationFromPath, uploadRequestSchema } from "./types.ts";
 
 export type FileRoutesOptions = {
-  storage: StorageAdapter;
+  storage: StorageFileAccess;
   principalOf: (request: FastifyRequest) => Principal | null;
 };
 
