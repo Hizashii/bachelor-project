@@ -115,10 +115,16 @@ export type ListFilesInput = {
   pageSize: number;
 };
 
-export interface StorageAdapter {
-  ensureInitialFolders(): Promise<void>;
+export interface StorageReader {
   listFiles(principal: Principal, input: ListFilesInput): Promise<FilePage>;
+  downloadFile(principal: Principal, fileId: string): Promise<DownloadedFile>;
+}
+
+export interface StorageMetadataReader {
   getFileMetadata(principal: Principal, fileId: string): Promise<StoredFile>;
+}
+
+export interface StorageWriter {
   initiateUpload(
     principal: Principal,
     input: UploadRequest,
@@ -129,8 +135,18 @@ export interface StorageAdapter {
     chunk: Uint8Array,
     contentRange: string,
   ): Promise<UploadChunkResult>;
-  downloadFile(principal: Principal, fileId: string): Promise<DownloadedFile>;
+}
+
+export interface DocumentStorage extends StorageReader, StorageWriter {}
+
+export interface StorageFileAccess
+  extends DocumentStorage,
+    StorageMetadataReader {
   deleteFile(principal: Principal, fileId: string): Promise<void>;
+}
+
+export interface StorageAdapter extends StorageFileAccess {
+  ensureInitialFolders(): Promise<void>;
 }
 
 export function destinationPath(destination: StorageDestination): string[] {

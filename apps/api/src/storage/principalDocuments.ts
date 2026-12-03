@@ -4,8 +4,8 @@
 
 import { StorageError } from "./errors.ts";
 import type {
+  DocumentStorage,
   Principal,
-  StorageAdapter,
   StorageDestination,
   StoredFile,
 } from "./types.ts";
@@ -13,9 +13,9 @@ import type {
 const PAGE_SIZE = 100;
 
 export class PrincipalDocuments {
-  private readonly storage: StorageAdapter;
+  private readonly storage: DocumentStorage;
 
-  constructor(storage: StorageAdapter) {
+  constructor(storage: DocumentStorage) {
     this.storage = storage;
   }
 

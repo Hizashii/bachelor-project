@@ -10,8 +10,8 @@ import type { AccessContext } from "../auth/permissions.ts";
 import { workflowPrincipalOf } from "../auth/principal.ts";
 import { StorageError } from "./errors.ts";
 import type {
+  DocumentStorage,
   Principal,
-  StorageAdapter,
   StorageDestination,
   StoredFile,
 } from "./types.ts";
@@ -21,9 +21,9 @@ const JSON_TYPE = "application/json";
 const BINARY_TYPE = "application/octet-stream";
 
 export class Documents {
-  private readonly storage: StorageAdapter;
+  private readonly storage: DocumentStorage;
 
-  constructor(storage: StorageAdapter) {
+  constructor(storage: DocumentStorage) {
     this.storage = storage;
   }
 
