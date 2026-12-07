@@ -3,12 +3,13 @@
 import { exchangeRateInputSchema } from "@freight-desk/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import type { Guard } from "../http/routeTypes.ts";
 import {
   parseSeaTemplate,
   type SeaTemplateInput,
 } from "../tenders/seaTemplateImport.ts";
 import { buildSeaWorkbook } from "../tenders/seaWorkbook.ts";
-import type { FreightDependencies, Guard } from "./routes.ts";
+import type { SeaRouteDependencies } from "./dependencies.ts";
 
 const idParams = z.object({ id: z.string().uuid() });
 const lanesBody = z
@@ -20,7 +21,7 @@ const lanesBody = z
 
 export function registerSeaRoutes(
   app: FastifyInstance,
-  deps: FreightDependencies,
+  deps: SeaRouteDependencies,
   guarded: Guard,
 ): void {
   app.get(

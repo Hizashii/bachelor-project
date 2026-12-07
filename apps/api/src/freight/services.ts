@@ -14,7 +14,7 @@ import { ExchangeRateService } from "../tenders/exchangeRate.ts";
 import { SeaBidService } from "../tenders/seaBids.ts";
 import { SeaLanesService } from "../tenders/seaLanes.ts";
 import { TenderService } from "../tenders/service.ts";
-import type { FreightDependencies } from "./routes.ts";
+import type { FreightDependencies } from "./dependencies.ts";
 
 export function createFreightServices(
   storage: StorageAdapter,
