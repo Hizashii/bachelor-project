@@ -1463,7 +1463,3 @@
 .country-picker-active {
   background: var(--color-surface-muted, #f5f3ef);
 }
-.scroll-frame-body .tender-sheet-tabs {
-  overflow: visible;
-  width: max-content;
-}

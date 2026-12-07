@@ -10,6 +10,13 @@
   --color-freight-gold-hover: #c49a52;
   --color-freight-ink: #102b44;
   --color-freight-muted: #53677a;
+  --color-freight-border: #d8d4cd;
+  --color-freight-border-strong: #bdb6ac;
+  --color-freight-success: #176a5a;
+  --color-freight-warning: #76540f;
+  --color-freight-danger: #8a3428;
+  --color-freight-disabled: #eeece8;
+  --radius-freight-panel: 10px;
   --shadow-freight-preview: 0 24px 70px rgb(0 0 0 / 22%);
   --shadow-freight-card: 0 16px 45px rgb(13 38 62 / 8%);
   --shadow-freight-dark-card: 0 16px 45px rgb(13 38 62 / 18%);
@@ -411,18 +418,6 @@ h3 {
   padding: 3rem var(--space-6) 4rem;
 }
 
-.page-header {
-  align-items: end;
-  display: flex;
-  gap: var(--space-5);
-  justify-content: space-between;
-  margin-bottom: 2rem;
-}
-
-.page-header-action {
-  flex: 0 0 auto;
-}
-
 .button {
   align-items: center;
   border: 1px solid transparent;
@@ -535,110 +530,12 @@ h3 {
   .portal-screen {
     padding: 2rem var(--space-4) 2.5rem;
   }
-
-  .page-header {
-    align-items: start;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
 }
 
 .template-sheet-subline,
 .template-sheet-meta {
   color: #617185;
   font-size: 0.8rem;
-}
-.tender-workspace-screen {
-  max-width: 1440px;
-}
-.tender-workspace-heading,
-.tender-editor-heading,
-.tender-editor-footer {
-  align-items: start;
-  display: flex;
-  gap: 1.25rem;
-  justify-content: space-between;
-}
-.tender-workspace-heading {
-  margin-bottom: 1.5rem;
-}
-.tender-workspace-heading h1 {
-  margin-bottom: 0.45rem;
-}
-.tender-template-tabs,
-.tender-sheet-tabs {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  overflow-x: auto;
-  padding-bottom: 0.2rem;
-}
-.tender-template-tab,
-.tender-sheet-tab {
-  background: #fff;
-  border: 1px solid #d4d0c9;
-  color: #53677a;
-  flex: 0 0 auto;
-  padding: 0.8rem 1rem;
-  text-align: left;
-}
-.tender-template-tab.active,
-.tender-sheet-tab.active {
-  background: #0d263e;
-  border-color: #0d263e;
-  color: #fff;
-}
-.tender-sheet-tab {
-  display: grid;
-  gap: 0.25rem;
-}
-.tender-sheet-tab small {
-  color: #617185;
-  font-size: 0.72rem;
-}
-.tender-sheet-tab.active small {
-  color: #d6dee6;
-}
-.tender-editor {
-  background: #fff;
-  border: 1px solid #d4d0c9;
-  border-radius: 6px;
-  min-width: 0;
-  overflow: hidden;
-}
-.tender-editor-heading {
-  padding: 1.3rem 1.45rem;
-}
-.tender-editor-heading h2 {
-  margin-bottom: 0;
-}
-.tender-draft-scope {
-  color: #53677a;
-  font-size: 0.8rem;
-  max-width: 270px;
-  text-align: right;
-}
-.tender-vendor-field {
-  align-items: center;
-  background: #f5f3ef;
-  border-bottom: 1px solid #d4d0c9;
-  display: flex;
-  gap: 0.8rem;
-  padding: 0.85rem 1.45rem;
-}
-.tender-vendor-field label {
-  color: #53677a;
-  font-size: 0.85rem;
-  font-weight: 750;
-}
-.tender-vendor-field input {
-  background: #fff;
-  border: 1px solid #c9c0b3;
-  border-radius: 4px;
-  color: #102b44;
-  font: inherit;
-  min-width: 240px;
-  padding: 0.6rem 0.7rem;
 }
 .workbook-table-scroll {
   max-width: 100%;
@@ -773,8 +670,7 @@ h3 {
   padding: 0.52rem 0.55rem;
   width: 100%;
 }
-.workbook-input:focus,
-.tender-vendor-field input:focus {
+.workbook-input:focus {
   border-color: #a17a31;
   outline: 3px solid rgb(161 122 49 / 18%);
 }
@@ -803,48 +699,10 @@ h3 {
   line-height: 1.25;
   margin-top: 0.25rem;
 }
-.tender-editor-footer {
-  align-items: center;
-  border-top: 1px solid #d4d0c9;
-  padding: 1rem 1.45rem;
-}
-.tender-editor-notices {
-  display: grid;
-  gap: 0.35rem;
-}
-.tender-notice {
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-.tender-notice.saved {
-  color: #14766f;
-}
-.tender-notice.unsaved {
-  color: #896521;
-}
-.tender-notice.error,
-.tender-notice.conflict {
-  color: #9c3c2d;
-}
 .tender-no-submit {
   color: #6c7882;
   font-size: 0.75rem;
   max-width: 570px;
-}
-.tender-editor-actions {
-  align-items: center;
-  display: flex;
-  flex: 0 0 auto;
-  gap: 0.7rem;
-}
-.tender-workspace-status {
-  color: #53677a;
-}
-.tender-next-step {
-  background: #efe6d4;
-  border-radius: 0.5rem;
-  color: #102b44;
-  padding: 0.8rem 1rem;
 }
 .document-tabs {
   border-bottom: 1px solid #d4d0c9;
@@ -1030,26 +888,6 @@ h3 {
   .template-sheet-row {
     align-items: start;
     grid-template-columns: 1fr;
-  }
-  .tender-workspace-heading,
-  .tender-editor-footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .tender-draft-scope {
-    max-width: none;
-    text-align: left;
-  }
-  .tender-vendor-field {
-    align-items: start;
-    flex-direction: column;
-  }
-  .tender-vendor-field input {
-    min-width: 0;
-    width: 100%;
-  }
-  .tender-editor-actions {
-    justify-content: flex-end;
   }
   .workbook-table-stack {
     padding-inline: 0.7rem;
