@@ -266,6 +266,7 @@ async function createOpenTender(page: Page, name: string): Promise<string> {
   await page.getByLabel("Kundereference").fill("SA-LIFE-01");
   await page.getByLabel("Visningstidszone").fill("Europe/Copenhagen");
   await page.getByLabel("Valuta").selectOption("DKK");
+  await page.getByLabel("Leveringstype").selectOption("express");
   await page.getByLabel("Måleenhed").selectOption("LDM");
   await page.getByRole("button", { name: "Gem kladde" }).click();
   await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
@@ -622,6 +623,7 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
 
   await signInAs(page, "dana@bluefjord.test");
   await page.getByRole("link", { name: "Sea template 2027" }).click();
+  await page.getByRole("tab", { name: "Pris pr. enhed (USD)" }).click();
   await expect(page.getByLabel("Shanghai dc20")).toBeVisible();
   await page.getByLabel("Upload udfyldt skabelon (priser)").setInputFiles({
     name: "Prisskabelon - Import Sea CN.xlsx",
@@ -643,12 +645,7 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
     ]),
   });
   await expect(page.getByText(/2 oprindelser er læst.*Qingdao/)).toBeVisible();
-  await page.getByRole("button", { name: "→" }).first().click();
-  await expect
-    .poll(() =>
-      page.locator(".sea-sheet-scroll").evaluate((el) => el.scrollLeft),
-    )
-    .toBeGreaterThan(0);
+  await page.getByRole("tab", { name: "Omkostning og total" }).click();
   // 5 x (1000 x 7,3 + 3200) + 2 x (900 x 7,3 + 3200) = 72.040,00 DKK
   await expect(page.getByText("72.040,00").first()).toBeVisible();
   await page.getByRole("button", { name: "Indsend priser" }).click();
