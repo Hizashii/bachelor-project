@@ -1479,3 +1479,26 @@
 .country-picker-active {
   background: var(--color-surface-muted, #f5f3ef);
 }
+
+.tender-table.sea-compare thead th {
+  background: var(--color-surface-muted, #f5f3ef);
+  color: var(--color-ink);
+  position: sticky;
+  top: 0;
+}
+.tender-table.sea-compare tbody tr td {
+  text-align: right;
+}
+.tender-table.sea-compare tbody tr td.sea-compare-best {
+  background: #e6f2ee;
+  color: var(--color-success);
+  font-weight: 700;
+}
+.tender-table.sea-compare tbody th {
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}

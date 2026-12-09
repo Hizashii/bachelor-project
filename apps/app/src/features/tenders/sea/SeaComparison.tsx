@@ -7,6 +7,7 @@ import {
   postJson,
   saveBlob,
 } from "../../../api/client";
+import { ScrollFrame } from "../../../components/ScrollFrame";
 import type { Locale } from "../../../i18n";
 import { formatRate } from "../../exchange/exchangeRateFormat";
 import type { TenderRecord } from "../tenderTypes";
@@ -86,73 +87,116 @@ export function SeaComparison({
       </div>
       {message ? <p role="alert">{message}</p> : null}
       {view.candidates.length === 0 ? <p>{t.noBids}</p> : null}
-      {view.lanes.map((lane) => (
-        <table className="tender-table" key={lane.id}>
-          <caption>
-            {lane.city}, {lane.countryCode}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.carrier}</th>
-              <th scope="col">{t.qty20}</th>
-              <th scope="col">{t.qty40dc}</th>
-              <th scope="col">{t.qty40hc}</th>
-              <th scope="col">{t.qtyLcl}</th>
-              <th scope="col">{t.total}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.candidates.map((candidate) => {
-              const result = candidate.result.lanes.find(
-                (item) => item.laneId === lane.id,
-              );
-              const money = (value: number | null | undefined) =>
-                value == null ? "–" : formatMoney(value, locale);
-              return (
-                <tr key={candidate.carrierCompanyId}>
-                  <th scope="row">
-                    {candidate.carrierName}
-                    {cheapest.get(lane.id) === candidate.carrierCompanyId ? (
-                      <> ({t.cheapest})</>
-                    ) : null}
-                  </th>
-                  <td>{money(result?.totalOre.dc20)}</td>
-                  <td>{money(result?.totalOre.dc40)}</td>
-                  <td>{money(result?.totalOre.hc40)}</td>
-                  <td>{money(result?.totalOre.lcl)}</td>
-                  <td>{money(result?.laneTotalOre)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      ))}
-      <table className="tender-table">
-        <caption>{t.total}</caption>
+      <TotalsTable
+        view={view}
+        t={t}
+        locale={locale}
+        winner={winner}
+        canAward={record.tender.status === "closed"}
+        onAward={(id) => void award(id)}
+      />
+      <LaneTable view={view} t={t} locale={locale} cheapest={cheapest} />
+    </section>
+  );
+}
+
+type TableProps = {
+  view: SeaComparisonView;
+  t: ReturnType<typeof seaCopy>;
+  locale: Locale;
+};
+
+// One row per carrier: the grand total and, once the bids are closed, the award button.
+function TotalsTable({
+  view,
+  t,
+  locale,
+  winner,
+  canAward,
+  onAward,
+}: TableProps & {
+  winner: string | null | undefined;
+  canAward: boolean;
+  onAward: (carrierCompanyId: string) => void;
+}) {
+  return (
+    <table className="tender-table">
+      <caption>{t.total}</caption>
+      <tbody>
+        {view.candidates.map((candidate) => (
+          <tr key={candidate.carrierCompanyId}>
+            <th scope="row">{candidate.carrierName}</th>
+            <td>{formatMoney(candidate.result.totalOre, locale)}</td>
+            <td>{candidate.result.complete ? t.complete : t.incomplete}</td>
+            <td>
+              {winner === candidate.carrierCompanyId ? (
+                t.winner
+              ) : canAward && candidate.result.complete ? (
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  onClick={() => onAward(candidate.carrierCompanyId)}
+                >
+                  {t.award}
+                </button>
+              ) : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// One row per origin, one column per carrier, so a long list of origins stays one table.
+function LaneTable({
+  view,
+  t,
+  locale,
+  cheapest,
+}: TableProps & { cheapest: Map<string, string> }) {
+  const money = (value: number | null | undefined) =>
+    value == null || value <= 0 ? "–" : formatMoney(value, locale);
+  return (
+    <ScrollFrame className="sea-sheet-scroll">
+      <table className="tender-table sea-compare">
+        <caption>{t.lanes}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t.city}</th>
+            {view.candidates.map((candidate) => (
+              <th key={candidate.carrierCompanyId} scope="col">
+                {candidate.carrierName}
+              </th>
+            ))}
+          </tr>
+        </thead>
         <tbody>
-          {view.candidates.map((candidate) => (
-            <tr key={candidate.carrierCompanyId}>
-              <th scope="row">{candidate.carrierName}</th>
-              <td>{formatMoney(candidate.result.totalOre, locale)}</td>
-              <td>{candidate.result.complete ? t.complete : t.incomplete}</td>
-              <td>
-                {winner === candidate.carrierCompanyId ? (
-                  t.winner
-                ) : record.tender.status === "closed" &&
-                  candidate.result.complete ? (
-                  <button
-                    className="button button-secondary"
-                    type="button"
-                    onClick={() => void award(candidate.carrierCompanyId)}
+          {view.lanes.map((lane) => (
+            <tr key={lane.id}>
+              <th scope="row">
+                {lane.city}, {lane.countryCode}
+              </th>
+              {view.candidates.map((candidate) => {
+                const result = candidate.result.lanes.find(
+                  (item) => item.laneId === lane.id,
+                );
+                const best =
+                  cheapest.get(lane.id) === candidate.carrierCompanyId;
+                return (
+                  <td
+                    key={candidate.carrierCompanyId}
+                    className={best ? "sea-compare-best" : undefined}
+                    title={best ? t.cheapest : undefined}
                   >
-                    {t.award}
-                  </button>
-                ) : null}
-              </td>
+                    {money(result?.laneTotalOre)}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
       </table>
-    </section>
+    </ScrollFrame>
   );
 }
