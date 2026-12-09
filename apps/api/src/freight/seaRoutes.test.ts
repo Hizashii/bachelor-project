@@ -354,6 +354,14 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
       expect(workbook.statusCode).toBe(200);
       expect(workbook.headers["content-type"]).toContain("spreadsheetml");
       expect(workbook.rawPayload.subarray(0, 2).toString()).toBe("PK");
+      const pdf = await t.app.inject({
+        method: "GET",
+        url: `/api/tenders/${tenderId}/sea-comparison.pdf`,
+        headers,
+      });
+      expect(pdf.statusCode).toBe(200);
+      expect(pdf.headers["content-type"]).toBe("application/pdf");
+      expect(pdf.rawPayload.subarray(0, 4).toString()).toBe("%PDF");
 
       const afterClose = (
         await t.app.inject({

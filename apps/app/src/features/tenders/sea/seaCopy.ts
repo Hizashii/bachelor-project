@@ -58,6 +58,7 @@ const copy = {
     groupPerUnit: "Samlet pris pr. enhed (DKK)",
     groupTotals: "Total pr. type og i alt (DKK)",
     tabOrigins: "Oprindelser og mængder",
+    downloadPdf: "Download PDF",
     showCarrier: "Vis priser fra transportør",
     tabTotals: "Omkostning og total",
     sealedNote:
@@ -130,6 +131,7 @@ const copy = {
     groupPerUnit: "Total cost per unit (DKK)",
     groupTotals: "Total per type and overall (DKK)",
     tabOrigins: "Origins and quantities",
+    downloadPdf: "Download PDF",
     showCarrier: "Show prices from carrier",
     tabTotals: "Cost and totals",
     sealedNote:

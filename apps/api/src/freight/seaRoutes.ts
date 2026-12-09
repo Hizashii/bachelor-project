@@ -4,6 +4,7 @@ import { exchangeRateInputSchema } from "@freight-desk/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Guard } from "../http/routeTypes.ts";
+import { buildSeaPdf } from "../tenders/seaPdf.ts";
 import {
   parseSeaTemplate,
   type SeaTemplateInput,
@@ -90,6 +91,24 @@ export function registerSeaRoutes(
     guarded((context, request) =>
       deps.seaBids.compare(context, idParams.parse(request.params).id),
     ),
+  );
+  app.get(
+    "/api/tenders/:id/sea-comparison.pdf",
+    guarded(async (context, request, reply) => {
+      const id = idParams.parse(request.params).id;
+      const { tender } = await deps.tenders.get(context, id);
+      const body = await buildSeaPdf(
+        tender.name,
+        await deps.seaBids.compare(context, id),
+      );
+      return reply
+        .type("application/pdf")
+        .header(
+          "Content-Disposition",
+          `attachment; filename="sea-import-${id}.pdf"`,
+        )
+        .send(body);
+    }),
   );
   app.get(
     "/api/tenders/:id/sea-workbook",

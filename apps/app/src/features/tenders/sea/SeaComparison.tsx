@@ -57,11 +57,12 @@ export function SeaComparison({
     }
   }
 
-  async function download() {
+  async function download(kind: "xlsx" | "pdf") {
     try {
+      const path = kind === "pdf" ? "sea-comparison.pdf" : "sea-workbook";
       saveBlob(
-        await downloadFile(`/api/tenders/${tenderId}/sea-workbook`),
-        `sea-import-${tenderId}.xlsx`,
+        await downloadFile(`/api/tenders/${tenderId}/${path}`),
+        `sea-import-${tenderId}.${kind}`,
       );
     } catch (error) {
       fail(error);
@@ -80,9 +81,16 @@ export function SeaComparison({
         <button
           className="button button-secondary"
           type="button"
-          onClick={() => void download()}
+          onClick={() => void download("xlsx")}
         >
           {t.download}
+        </button>
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={() => void download("pdf")}
+        >
+          {t.downloadPdf}
         </button>
       </div>
       {message ? <p role="alert">{message}</p> : null}
