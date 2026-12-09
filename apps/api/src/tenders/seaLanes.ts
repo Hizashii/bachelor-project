@@ -43,7 +43,7 @@ export class SeaLanesService {
     this.deps = deps;
   }
 
-  // Staff and invited carriers; the tender check refuses anyone else.
+  // Staff and invited carriers can read; only a master account can change the lanes.
   async get(
     context: AccessContext,
     tenderId: string,
@@ -58,8 +58,10 @@ export class SeaLanesService {
     input: unknown,
     expectedRevision: number,
   ): Promise<SeaLanes> {
-    if (context.role === "carrier") {
-      throw new SeaLanesError("Only staff can change the lanes.");
+    if (context.role !== "master") {
+      throw new SeaLanesError(
+        "Only an admin can choose the countries and cities.",
+      );
     }
     const { tender } = await this.deps.tenders.get(context, tenderId);
     if (tender.transportMode !== "sea") {

@@ -71,7 +71,7 @@ async function setup(options: { rate?: boolean; open?: boolean } = {}) {
   });
   const tenderId = created.tender.id;
   const savedLanes = await lanes.save(
-    staff,
+    master,
     tenderId,
     [
       {

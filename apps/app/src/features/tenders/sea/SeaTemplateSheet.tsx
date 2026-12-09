@@ -43,7 +43,8 @@ export function SeaTemplateSheet({
 }: Props) {
   const t = seaCopy(locale);
   const isCarrier = userRole === "carrier";
-  const editLanes = !isCarrier && status === "draft";
+  // Only a master account chooses the countries and cities.
+  const editLanes = userRole === "master" && status === "draft";
   const editPrices = isCarrier && status === "open";
   const lanes = useSeaLaneRows(tenderId, t);
   const rate = useSeaRate(tenderId, t.rateInvalid);

@@ -13,6 +13,11 @@ import { TenderAccessError, TenderService } from "./service.ts";
 const staff: AccessContext = {
   userId: "11111111-1111-4111-8111-111111111111",
   organisationId: "slinkert-aaroe",
+  role: "master",
+};
+const consultant: AccessContext = {
+  ...staff,
+  userId: "77777777-7777-4777-8777-777777777777",
   role: "consultant",
 };
 const invited: AccessContext = {
@@ -73,6 +78,19 @@ describe("sea lanes", () => {
     ]);
     expect(new Set(saved.lanes.map((item) => item.id)).size).toBe(2);
     expect((await lanes.get(staff, tenderId))?.lanes).toHaveLength(2);
+  });
+
+  it("lets only a master account choose the countries and cities", async () => {
+    const { lanes, tenderId } = await setup();
+    await expect(
+      lanes.save(consultant, tenderId, [lane("DE", "Hamburg")], 0),
+    ).rejects.toBeInstanceOf(SeaLanesError);
+    await expect(
+      lanes.save(invited, tenderId, [lane("DE", "Hamburg")], 0),
+    ).rejects.toBeInstanceOf(SeaLanesError);
+    expect(await lanes.get(staff, tenderId)).toBeNull();
+    const saved = await lanes.save(staff, tenderId, [lane("DE", "Hamburg")], 0);
+    expect(saved.lanes).toHaveLength(1);
   });
 
   it("rejects the same country and city ignoring case and surrounding spaces", async () => {

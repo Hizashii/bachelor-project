@@ -39,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
   };
 
   async function draftSeaTender(withLanes: boolean) {
-    const headers = (await t.login("staff-sea@example.test")).headers;
+    const headers = (await t.login("admin-sea@example.test")).headers;
     const created = (
       await t.app.inject({
         method: "POST",
@@ -178,7 +178,7 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
     ];
 
     async function createSeaTender() {
-      const headers = (await t.login("staff-sea@example.test")).headers;
+      const headers = (await t.login("admin-sea@example.test")).headers;
       const created = await t.app.inject({
         method: "POST",
         url: "/api/tenders",
@@ -197,7 +197,7 @@ describe.skipIf(!testDatabaseUrl)("sea import routes", () => {
       return { headers, tenderId: created.json().tender.id as string };
     }
 
-    it("lets staff save and read lanes and refuses a carrier", async () => {
+    it("lets an admin save and read lanes and refuses a carrier", async () => {
       const { headers, tenderId } = await createSeaTender();
       const saved = await t.app.inject({
         method: "PUT",
