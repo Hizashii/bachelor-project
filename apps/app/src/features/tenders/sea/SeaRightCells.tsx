@@ -12,7 +12,10 @@ type Props = {
   row: LaneRow;
   editable: boolean;
   visible: boolean;
-  prices: ReturnType<typeof useSeaPrices>;
+  prices: Pick<
+    ReturnType<typeof useSeaPrices>,
+    "entries" | "result" | "invalid" | "setPrice"
+  >;
 };
 
 const TYPES = ["dc20", "dc40", "hc40", "lcl"] as const;

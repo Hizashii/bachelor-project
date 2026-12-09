@@ -13,6 +13,7 @@ import { SeaSheetTabs, type SeaTab } from "./SeaSheetTabs";
 import { SeaTemplateUpload } from "./SeaTemplateUpload";
 import { type SeaText, seaCopy } from "./seaCopy";
 import { countryOptions, formatMoney } from "./seaHelpers";
+import { useSeaCarrierView } from "./useSeaCarrierView";
 import { type LaneRow, useSeaLaneRows } from "./useSeaLaneRows";
 import { CHARGE_FIELDS, useSeaPrices } from "./useSeaPrices";
 import { useSeaRate } from "./useSeaRate";
@@ -57,6 +58,9 @@ export function SeaTemplateSheet({
     isCarrier,
     t,
   );
+  const bidsClosed = status === "closed" || status === "awarded";
+  const carrierView = useSeaCarrierView(tenderId, !isCarrier && bidsClosed);
+  const shown = isCarrier ? prices : carrierView.prices;
   const countries = countryOptions(locale);
   const canSetRate = userRole === "master" && status !== "closed";
 
@@ -67,7 +71,7 @@ export function SeaTemplateSheet({
       {editLanes && !rate.rate ? <p role="alert">{t.rateMissing}</p> : null}
       {isCarrier ? (
         <MetaFields prices={prices} t={t} editable={editPrices} />
-      ) : (
+      ) : bidsClosed ? null : (
         <p className="price-method-hint">{t.sealedNote}</p>
       )}
       {editLanes || editPrices ? (
@@ -77,6 +81,21 @@ export function SeaTemplateSheet({
           onParsed={isCarrier ? prices.importTemplate : lanes.importTemplate}
           onError={isCarrier ? prices.setMessage : lanes.setMessage}
         />
+      ) : null}
+      {carrierView.candidates.length ? (
+        <label className="field sea-carrier-pick">
+          {t.showCarrier}
+          <select
+            value={carrierView.carrierId}
+            onChange={(event) => carrierView.setCarrierId(event.target.value)}
+          >
+            {carrierView.candidates.map((item) => (
+              <option key={item.carrierCompanyId} value={item.carrierCompanyId}>
+                {item.carrierName}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : null}
       <SeaSheetTabs t={t} tab={tab} onChange={setTab} />
       <p className="price-method-hint">
@@ -102,17 +121,17 @@ export function SeaTemplateSheet({
                   locale={locale}
                   row={row}
                   editable={editPrices && Boolean(row.id)}
-                  visible={isCarrier}
-                  prices={prices}
+                  visible={Boolean(shown)}
+                  prices={shown ?? prices}
                 />
               </tr>
             ))}
           </tbody>
-          {isCarrier && prices.result && tab === "totals" ? (
+          {shown?.result && tab === "totals" ? (
             <tfoot>
               <tr>
                 <th colSpan={10}>{t.totalRow}</th>
-                <td>{formatMoney(prices.result.totalOre, locale)}</td>
+                <td>{formatMoney(shown.result.totalOre, locale)}</td>
               </tr>
             </tfoot>
           ) : null}

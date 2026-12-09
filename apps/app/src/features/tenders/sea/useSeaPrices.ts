@@ -39,6 +39,19 @@ const emptyEntry = (): PriceEntry => ({
 const text = (minor: number | null) =>
   minor === null || minor === 0 ? "" : (minor / 100).toFixed(2);
 
+// A submitted bid as the text the sheet shows, keyed by lane.
+export function entriesFromBid(bid: SeaBidInput): Record<string, PriceEntry> {
+  const entries: Record<string, PriceEntry> = {};
+  for (const price of bid.lanes) {
+    const entry = emptyEntry();
+    for (const key of USD_FIELDS) entry.usd[key] = text(price.usdCents[key]);
+    for (const key of CHARGE_FIELDS)
+      entry.charges[key] = text(price.charges[key]);
+    entries[price.laneId] = entry;
+  }
+  return entries;
+}
+
 export function useSeaPrices(
   tenderId: string,
   lanes: SeaLane[],
@@ -58,16 +71,7 @@ export function useSeaPrices(
     if (!enabled) return;
     void loadSeaBid(tenderId).then((bid) => {
       if (!bid) return;
-      const next: Record<string, PriceEntry> = {};
-      for (const price of bid.lanes) {
-        const entry = emptyEntry();
-        for (const key of USD_FIELDS)
-          entry.usd[key] = text(price.usdCents[key]);
-        for (const key of CHARGE_FIELDS)
-          entry.charges[key] = text(price.charges[key]);
-        next[price.laneId] = entry;
-      }
-      setEntries(next);
+      setEntries(entriesFromBid(bid));
       setMeta({
         carrierName: bid.carrierName,
         frequency: bid.departureFrequency,
