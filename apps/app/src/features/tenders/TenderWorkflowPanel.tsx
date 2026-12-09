@@ -19,7 +19,6 @@ import { SeaComparison } from "./sea/SeaComparison";
 import { SeaTemplateSheet } from "./sea/SeaTemplateSheet";
 import { TenderComparison } from "./TenderComparison";
 import type { TenderRecord } from "./tenderTypes";
-import { useBidStatus } from "./useBidStatus";
 
 type Props = {
   locale: Locale;
