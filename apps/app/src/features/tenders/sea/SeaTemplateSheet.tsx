@@ -9,6 +9,7 @@ import type { Locale } from "../../../i18n";
 import { formatRate } from "../../exchange/exchangeRateFormat";
 import { SeaLeftCells } from "./SeaLeftCells";
 import { SeaRightCells } from "./SeaRightCells";
+import { SeaSheetTabs, type SeaTab } from "./SeaSheetTabs";
 import { SeaTemplateUpload } from "./SeaTemplateUpload";
 import { type SeaText, seaCopy } from "./seaCopy";
 import { countryOptions, formatMoney } from "./seaHelpers";
@@ -42,6 +43,7 @@ export function SeaTemplateSheet({
   status,
 }: Props) {
   const t = seaCopy(locale);
+  const [tab, setTab] = useState<SeaTab>("origins");
   const isCarrier = userRole === "carrier";
   // Only a master account chooses the countries and cities.
   const editLanes = userRole === "master" && status === "draft";
@@ -76,8 +78,12 @@ export function SeaTemplateSheet({
           onError={isCarrier ? prices.setMessage : lanes.setMessage}
         />
       ) : null}
+      <SeaSheetTabs t={t} tab={tab} onChange={setTab} />
+      <p className="price-method-hint">
+        {tab === "origins" ? t.leftSide : tab === "totals" ? "" : t.rightSide}
+      </p>
       <ScrollFrame className="sea-sheet-scroll">
-        <table className="sea-sheet">
+        <table className="sea-sheet" data-tab={tab}>
           <SheetHead t={t} />
           <tbody>
             {lanes.rows.map((row, index) => (
@@ -102,10 +108,10 @@ export function SeaTemplateSheet({
               </tr>
             ))}
           </tbody>
-          {isCarrier && prices.result ? (
+          {isCarrier && prices.result && tab === "totals" ? (
             <tfoot>
               <tr>
-                <th colSpan={26}>{t.totalRow}</th>
+                <th colSpan={10}>{t.totalRow}</th>
                 <td>{formatMoney(prices.result.totalOre, locale)}</td>
               </tr>
             </tfoot>
@@ -127,40 +133,48 @@ function SheetHead({ t }: { t: SeaText }) {
   const quantities = [t.qty20, t.qty40dc, t.qty40hc, t.qtyLcl];
   return (
     <thead>
-      <tr className="sea-side-row">
-        <th colSpan={7} className="sea-left">
-          {t.leftSide}
-        </th>
-        <th colSpan={20} className="sea-right">
-          {t.rightSide}
-        </th>
-      </tr>
       <tr>
         <th colSpan={2}>{t.groupPlace}</th>
-        <th colSpan={5}>{t.groupQty}</th>
-        <th colSpan={4}>{t.groupUsd}</th>
-        <th colSpan={7}>{t.charges}</th>
-        <th colSpan={4}>{t.groupPerUnit}</th>
-        <th colSpan={5}>{t.groupTotals}</th>
+        <th colSpan={5} className="sea-col-origins">
+          {t.groupQty}
+        </th>
+        <th colSpan={4} className="sea-col-usd">
+          {t.groupUsd}
+        </th>
+        <th colSpan={7} className="sea-col-charges">
+          {t.charges}
+        </th>
+        <th colSpan={4} className="sea-col-totals">
+          {t.groupPerUnit}
+        </th>
+        <th colSpan={5} className="sea-col-totals">
+          {t.groupTotals}
+        </th>
       </tr>
       <tr>
         <th>{t.country}</th>
         <th>{t.city}</th>
         {quantities.map((name) => (
-          <th key={`q${name}`}>{name}</th>
+          <th key={`q${name}`} className="sea-col-origins">
+            {name}
+          </th>
         ))}
-        <th />
+        <th className="sea-col-origins" />
         {[t.qty20, t.qty40dc, t.qty40hc, t.usdLcl].map((name) => (
-          <th key={`u${name}`}>{name}</th>
+          <th key={`u${name}`} className="sea-col-usd">
+            {name}
+          </th>
         ))}
         {CHARGE_FIELDS.map((key) => (
-          <th key={key}>{t[key]}</th>
+          <th key={key} className="sea-col-charges">
+            {t[key]}
+          </th>
         ))}
-        {quantities.map((name) => (
-          <th key={`p${name}`}>{name}</th>
-        ))}
-        {[...quantities, t.laneTotal].map((name) => (
-          <th key={`t${name}`}>{name}</th>
+        {[...quantities, ...quantities, t.laneTotal].map((name, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the names repeat and the order never changes
+          <th key={`t${index}`} className="sea-col-totals">
+            {name}
+          </th>
         ))}
       </tr>
     </thead>

@@ -1502,3 +1502,51 @@
   text-align: left;
   text-transform: none;
 }
+
+.sea-tabs {
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.sea-tab {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--color-muted);
+  font-weight: 600;
+  padding: var(--space-3) var(--space-4);
+  transition:
+    color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out);
+}
+.sea-tab[aria-selected="true"] {
+  border-bottom-color: var(--color-gold);
+  color: var(--color-ink);
+}
+.sea-sheet[data-tab="origins"]
+  :is(.sea-col-usd, .sea-col-charges, .sea-col-totals),
+.sea-sheet[data-tab="usd"]
+  :is(.sea-col-origins, .sea-col-charges, .sea-col-totals),
+.sea-sheet[data-tab="charges"]
+  :is(.sea-col-origins, .sea-col-usd, .sea-col-totals),
+.sea-sheet[data-tab="totals"]
+  :is(.sea-col-origins, .sea-col-usd, .sea-col-charges) {
+  display: none;
+}
+.country-picker::after {
+  color: var(--color-muted);
+  content: "▾";
+  pointer-events: none;
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.country-picker input {
+  padding-right: 1.6rem;
+}
+.field .file-input-label {
+  justify-self: start;
+  width: fit-content;
+}

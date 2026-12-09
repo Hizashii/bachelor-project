@@ -65,7 +65,7 @@ export function SeaLeftCells({
         )}
       </th>
       {QUANTITY_FIELDS.map((field) => (
-        <td key={field}>
+        <td key={field} className="sea-col-origins">
           {editable ? (
             <input
               aria-label={`${t.quantities}: ${field}`}
@@ -81,7 +81,7 @@ export function SeaLeftCells({
           )}
         </td>
       ))}
-      <td className="sea-remove-cell">
+      <td className="sea-remove-cell sea-col-origins">
         {editable && canRemove ? (
           <button
             className="sea-remove"

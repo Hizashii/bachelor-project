@@ -41,7 +41,7 @@ export function SeaRightCells({
     key: string,
     value: string | undefined,
   ) => (
-    <td key={`${group}${key}`}>
+    <td key={`${group}${key}`} className={`sea-col-${group}`}>
       <input
         aria-label={`${row.city} ${key}`}
         inputMode="decimal"
@@ -62,18 +62,20 @@ export function SeaRightCells({
       {USD_FIELDS.map((key) => input("usd", key, entry?.usd[key]))}
       {CHARGE_FIELDS.map((key) => input("charges", key, entry?.charges[key]))}
       {TYPES.map((key) => (
-        <td key={`p${key}`}>{money(result?.perUnitOre[key])}</td>
+        <td key={`p${key}`} className="sea-col-totals">
+          {money(result?.perUnitOre[key])}
+        </td>
       ))}
       {TYPES.map((key) => {
         const unit = result?.perUnitOre[key];
         const quantity = Number(row[QUANTITY_OF[key]]) || 0;
         return (
-          <td key={`t${key}`}>
+          <td key={`t${key}`} className="sea-col-totals">
             {money(unit == null ? null : unit * quantity)}
           </td>
         );
       })}
-      <td>
+      <td className="sea-col-totals">
         <strong>{money(result?.laneTotalOre)}</strong>
       </td>
     </>

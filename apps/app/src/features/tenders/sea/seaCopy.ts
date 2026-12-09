@@ -57,6 +57,8 @@ const copy = {
     groupUsd: "Pris pr. enhed (USD)",
     groupPerUnit: "Samlet pris pr. enhed (DKK)",
     groupTotals: "Total pr. type og i alt (DKK)",
+    tabOrigins: "Oprindelser og mængder",
+    tabTotals: "Omkostning og total",
     sealedNote:
       "Transportørerne udfylder højre side. Deres priser er lukkede, til udbuddet er lukket.",
     rateNone: "Ikke sat",
@@ -126,6 +128,8 @@ const copy = {
     groupUsd: "Price per type of unit (USD)",
     groupPerUnit: "Total cost per unit (DKK)",
     groupTotals: "Total per type and overall (DKK)",
+    tabOrigins: "Origins and quantities",
+    tabTotals: "Cost and totals",
     sealedNote:
       "Carriers fill in the right side. Their prices stay sealed until the tender is closed.",
     rateNone: "Not set",
