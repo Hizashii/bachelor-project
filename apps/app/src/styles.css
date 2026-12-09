@@ -570,7 +570,22 @@ h3 {
   justify-content: space-between;
   padding: 0.75rem 0.9rem;
 }
+.workbook-section-heading {
+  cursor: pointer;
+  list-style: none;
+}
+.workbook-section-heading::-webkit-details-marker {
+  display: none;
+}
+.workbook-section-heading::before {
+  content: "▸";
+  transition: transform 150ms var(--ease-out);
+}
+.workbook-section[open] > .workbook-section-heading::before {
+  transform: rotate(90deg);
+}
 .workbook-section-heading h3 {
+  flex: 1;
   font-size: 0.95rem;
   margin: 0;
 }

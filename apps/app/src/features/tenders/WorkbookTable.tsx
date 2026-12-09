@@ -47,9 +47,10 @@ export function WorkbookTable({
         </div>
       ) : null}
       <div className="workbook-table-stack">
-        {sheet.sections.map((section) => (
+        {sheet.sections.map((section, index) => (
           <div key={section.key}>
             <WorkbookSectionTable
+              startOpen={index === 0}
               templateId={templateId}
               sheet={sheet}
               section={section}
@@ -66,7 +67,23 @@ export function WorkbookTable({
   );
 }
 
+// True when a cell in one of the section's rows has a validation message. The cell id ends
+// with the workbook row number, so the rows are matched on that.
+function sectionHasError(
+  templateId: string,
+  sheet: WorkbookSheet,
+  section: WorkbookSection,
+  errors: Record<string, string>,
+): boolean {
+  const prefix = `${templateId}|${sheet.name}|`;
+  const rows = new Set(section.rows.map((row) => String(row.sourceRow)));
+  return Object.keys(errors).some(
+    (id) => id.startsWith(prefix) && rows.has(id.match(/(\d+)$/)?.[1] ?? ""),
+  );
+}
+
 function WorkbookSectionTable({
+  startOpen,
   templateId,
   sheet,
   section,
@@ -75,25 +92,23 @@ function WorkbookSectionTable({
   basis,
   onChange,
   onBlur,
-}: WorkbookTableProps & { section: WorkbookSection }) {
+}: WorkbookTableProps & { section: WorkbookSection; startOpen: boolean }) {
   const groups = groupedColumns(section.columns);
   const figures =
     section.key === "parcel-cost"
       ? bandFigures(templateId, sheet, section, values, basis)
       : null;
   return (
-    <section
+    <details
       className="workbook-section"
-      aria-labelledby={`${templateId}-${sheet.name}-${section.key}`}
+      open={startOpen || sectionHasError(templateId, sheet, section, errors)}
     >
-      <div className="workbook-section-heading">
-        <h3 id={`${templateId}-${sheet.name}-${section.key}`}>
-          {section.title}
-        </h3>
+      <summary className="workbook-section-heading">
+        <h3>{section.title}</h3>
         {section.sourceHeaderRow ? (
           <span>Source row {section.sourceHeaderRow}</span>
         ) : null}
-      </div>
+      </summary>
       <table className="workbook-table">
         <thead>
           {groups.some((group) => group.label) ? (
@@ -228,7 +243,7 @@ function WorkbookSectionTable({
           ))}
         </tbody>
       </table>
-    </section>
+    </details>
   );
 }
 
