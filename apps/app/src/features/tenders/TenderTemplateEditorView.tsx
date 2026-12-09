@@ -7,6 +7,7 @@ import { ScrollFrame } from "../../components/ScrollFrame";
 import type { Copy, Locale } from "../../i18n";
 import { getCopy } from "../../i18n";
 import { SubmitBidButton } from "./SubmitBidButton";
+import { submitHint } from "./submitHint";
 import type { ConfiguredTemplate, Notice } from "./tenderWorkspaceTypes";
 import type { BasisCountry } from "./WorkbookTable";
 import { WorkbookTable } from "./WorkbookTable";
@@ -179,6 +180,9 @@ function EditorFooter({
   onSave: () => void;
   onSubmitResult: (kind: "saved" | "error", text: string) => void;
 }) {
+  const canSubmit =
+    role === "carrier" && item.template.kind === "express-price";
+  const hint = submitHint(canSubmit, dirty, revision);
   return (
     <footer className="flex items-center justify-between gap-5 border-t border-freight-border px-6 py-4 max-sm:flex-col max-sm:items-stretch">
       <div className="grid gap-1" aria-live="polite">
@@ -188,6 +192,13 @@ function EditorFooter({
             role={notice.kind === "error" ? "alert" : undefined}
           >
             {notice.text}
+          </span>
+        ) : null}
+        {hint ? (
+          <span className="text-sm text-freight-muted">
+            {hint === "saveFirst"
+              ? copy.tenderSubmitSaveFirst
+              : copy.tenderSubmitNoDraft}
           </span>
         ) : null}
       </div>
@@ -209,7 +220,7 @@ function EditorFooter({
         >
           {copy.saveChanges}
         </button>
-        {role === "carrier" && item.template.kind === "express-price" ? (
+        {canSubmit ? (
           <SubmitBidButton
             copy={copy}
             tenderId={tenderId}
