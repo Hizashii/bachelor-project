@@ -40,6 +40,34 @@ describe("draft to price template", () => {
     ]);
   });
 
+  it("carries road and environmental taxes into the bid on every country sheet", () => {
+    const plain = draftToPriceTemplate(
+      {
+        ...countryValues("DK-DE", "42,5", "68"),
+        "express-price|DK-DE|E40": "12",
+        "express-price|DK-DE|E41": "7,5",
+      },
+      "x",
+    );
+    expect(plain.countries[0]?.additionalFees).toEqual([
+      { name: "Road tax (per shipment)", amountMinor: 1_200 },
+      { name: "Environmental tax (per shipment)", amountMinor: 750 },
+    ]);
+    // Norway lists two more source fees, so its tax rows sit lower.
+    const extra = draftToPriceTemplate(
+      {
+        ...countryValues("DK-NO", "42,5", "68"),
+        "express-price|DK-NO|E42": "20",
+        "express-price|DK-NO|E43": "9",
+      },
+      "x",
+    );
+    expect(extra.countries[0]?.additionalFees).toEqual([
+      { name: "Road tax (per shipment)", amountMinor: 2_000 },
+      { name: "Environmental tax (per shipment)", amountMinor: 900 },
+    ]);
+  });
+
   it("uses the weight bands a carrier renamed and refuses a gap between them", () => {
     const values = countryValues("DK-DE", "40", "60");
     values["express-price|DK-DE|B14"] = "0-0,2 kg";

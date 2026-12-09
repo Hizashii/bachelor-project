@@ -510,6 +510,13 @@ for (const column of priceColumns.slice(0, 4))
   column.group = "Table 1: Shipment information and cost";
 priceColumns[4].group = "Return";
 
+// Road and environmental taxes are charged on top of the rate, so every country sheet
+// gets a row for each after the fees the source file already lists.
+const TAX_FEES = [
+  "Road tax (per shipment)",
+  "Environmental tax (per shipment)",
+];
+
 const feeRows = (extra: boolean): WorkbookRow[] =>
   sourceRows(
     extra
@@ -519,11 +526,13 @@ const feeRows = (extra: boolean): WorkbookRow[] =>
           "Export declaration (per shipment)",
           "Custom clearance (per shipment)",
           "Waiting time per 15 min after 15 min",
+          ...TAX_FEES,
         ]
       : [
           "Fixed am delivery (before 10.00)",
           "Fixed am delivery (before 12.00)",
           "Waiting time per 15 min after 15 min",
+          ...TAX_FEES,
         ],
     37,
   );
