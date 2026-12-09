@@ -203,6 +203,95 @@ describe("tender draft persistence boundary", () => {
   });
 });
 
+describe("tender draft permissions", () => {
+  const carrierB: Principal = {
+    ...carrierA,
+    userId: "carrier-user-b",
+    carrierId: "carrier-b",
+  };
+  const carrierC: Principal = {
+    ...carrierA,
+    userId: "carrier-user-c",
+    carrierId: "carrier-c",
+  };
+  const cell = "express-price|DK-BE|C14";
+
+  async function setup() {
+    const service = new TenderDraftService(
+      new FakeDocuments() as unknown as PrincipalDocuments,
+    );
+    const binding = expressBinding();
+    await service.configure(staff, "t1", {
+      expressPriceTemplate: binding,
+      invitedCarrierIds: ["carrier-a", "carrier-b"],
+    });
+    const save = (
+      principal: Principal,
+      value: string,
+      expectedRevision: number,
+    ) =>
+      service.saveDraftForTender(principal, "t1", {
+        templateId: "express-price",
+        templateVersion: binding.templateVersion,
+        sourceSha256: binding.sourceSha256,
+        expectedRevision,
+        values: { [cell]: value },
+      });
+    return { service, save };
+  }
+
+  it("does not let a carrier configure tender templates", async () => {
+    const { service } = await setup();
+    await expect(
+      service.configure(carrierA, "t1", {
+        expressPriceTemplate: expressBinding(),
+        invitedCarrierIds: ["carrier-a", "carrier-c"],
+      }),
+    ).rejects.toBeInstanceOf(TenderAccessError);
+  });
+
+  it("keeps an uninvited carrier out of the templates, the draft and saving", async () => {
+    const { service, save } = await setup();
+    await expect(service.getTemplates(carrierC, "t1")).rejects.toBeInstanceOf(
+      TenderAccessError,
+    );
+    await expect(
+      service.getDraft(carrierC, "t1", "express-price"),
+    ).rejects.toBeInstanceOf(TenderAccessError);
+    await expect(save(carrierC, "1", 0)).rejects.toBeInstanceOf(
+      TenderAccessError,
+    );
+  });
+
+  it("gives each invited carrier a private draft", async () => {
+    const { service, save } = await setup();
+    await save(carrierA, "100", 0);
+
+    const seenByB = await service.getDraft(carrierB, "t1", "express-price");
+    expect(seenByB).toMatchObject({ revision: 0, values: {} });
+
+    await save(carrierB, "200", 0);
+    expect(
+      (await service.getDraft(carrierA, "t1", "express-price")).values[cell],
+    ).toBe("100");
+    expect(
+      (await service.getDraft(carrierB, "t1", "express-price")).values[cell],
+    ).toBe("200");
+  });
+
+  it("does not let a carrier overwrite another carrier's draft", async () => {
+    const { service, save } = await setup();
+    await save(carrierA, "100", 0);
+    // B has its own draft at revision 0, so A’s revision is rejected, not applied.
+    await expect(save(carrierB, "999", 1)).rejects.toBeInstanceOf(
+      TenderDraftConflictError,
+    );
+    expect(
+      (await service.getDraft(carrierA, "t1", "express-price")).values[cell],
+    ).toBe("100");
+  });
+});
+
 function biddingBinding(): TemplateVersionBinding {
   const template = findTemplateVersion("customer-bidding", "1.0.0");
   if (!template) throw new Error("The bidding template is not registered.");
