@@ -1,6 +1,7 @@
-// Creates local sign-in accounts for development: one staff user and three carriers.
-// It adds no tenders, bids or files. Running it again changes nothing.
+// Creates sign-in accounts for testing: one admin, one consultant, two carriers and one
+// customer with nothing assigned. It adds no tenders, bids or files. Running it again changes nothing.
 // Run with: npm run seed:users
+// In production it only runs with SEED_ALLOW_PRODUCTION=yes and an explicit SEED_PASSWORD.
 
 import { randomBytes } from "node:crypto";
 import { hashPassword } from "../auth/password.ts";
@@ -21,7 +22,7 @@ const CONSULTANT: Account = {
 const CARRIERS: Account[] = [
   { name: "Test Carrier North ApS", email: "north@freight.local" },
   { name: "Test Carrier South ApS", email: "south@freight.local" },
-  { name: "Test Carrier East ApS", email: "east@freight.local" },
+  { name: "Test Customer ApS", email: "customer@freight.local" },
 ];
 
 const PASSWORD_BYTES = 12;
@@ -65,7 +66,13 @@ async function ensureUser(
 async function seed(): Promise<void> {
   const environment = loadApiEnvironment();
   if (environment.NODE_ENV === "production") {
-    throw new Error("seed:users is for local development only.");
+    const allowed =
+      process.env.SEED_ALLOW_PRODUCTION === "yes" && process.env.SEED_PASSWORD;
+    if (!allowed) {
+      throw new Error(
+        "In production set SEED_ALLOW_PRODUCTION=yes and SEED_PASSWORD.",
+      );
+    }
   }
   const database = createDatabase(environment.DATABASE_URL);
   try {
