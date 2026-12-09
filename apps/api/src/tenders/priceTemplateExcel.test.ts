@@ -141,3 +141,11 @@ describe("real express template", () => {
     );
   });
 });
+
+describe("price template workbook with bad files", () => {
+  it("says a file that is not a workbook cannot be read", async () => {
+    await expect(
+      parsePriceTemplateWorkbook(Buffer.from("not a workbook") as never),
+    ).rejects.toThrow(/could not be read as an .xlsx/);
+  });
+});

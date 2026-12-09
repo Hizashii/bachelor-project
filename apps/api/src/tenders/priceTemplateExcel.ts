@@ -20,13 +20,30 @@ export type PriceTemplateWorkbookInput = ExcelWorkbookInput;
 
 export class PriceTemplateWorkbookError extends Error {}
 
+// The most one price may be, in minor units (1,000,000.00): a larger number is a typing mistake.
+const MAX_PRICE_MINOR = 100_000_000;
+
+// Loads an uploaded .xlsx; a file that is not one gives a message the user can act on.
+export async function loadWorkbook(
+  input: ExcelWorkbookInput,
+): Promise<ExcelJS.Workbook> {
+  const workbook = new ExcelJS.Workbook();
+  try {
+    await workbook.xlsx.load(input);
+  } catch {
+    throw new PriceTemplateWorkbookError(
+      "The file could not be read as an .xlsx workbook.",
+    );
+  }
+  return workbook;
+}
+
 export async function parsePriceTemplateWorkbook(
   input: ExcelWorkbookInput,
   fallbackVendorName = "Unnamed carrier",
   currency = "DKK",
 ): Promise<PriceTemplate> {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(input);
+  const workbook = await loadWorkbook(input);
   const countries = workbook.worksheets
     .map((sheet) => parseCountrySheet(sheet))
     .filter(
@@ -108,6 +125,11 @@ function readMoney(
   if (amount === null) {
     throw new PriceTemplateWorkbookError(
       `Missing ${sheet.name} rate for ${label}.`,
+    );
+  }
+  if (amount > MAX_PRICE_MINOR) {
+    throw new PriceTemplateWorkbookError(
+      `${sheet.name} rate for ${label} is unreasonably large.`,
     );
   }
   return amount;

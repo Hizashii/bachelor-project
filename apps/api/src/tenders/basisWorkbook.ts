@@ -1,9 +1,12 @@
 // Reads a shipment basis from S&A's express workbook: the shipment counts in column E and
 // the economy share in column J of each country sheet. Formulas are never evaluated.
 
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import type { BasisCountry } from "./basis.ts";
-import { PriceTemplateWorkbookError } from "./priceTemplateExcel.ts";
+import {
+  loadWorkbook,
+  PriceTemplateWorkbookError,
+} from "./priceTemplateExcel.ts";
 
 const FIRST_ROW = 14;
 const LAST_ROW = 31;
@@ -19,8 +22,7 @@ type ExcelInput = Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0];
 export async function parseBasisWorkbook(
   input: ExcelInput,
 ): Promise<BasisCountry[]> {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(input);
+  const workbook = await loadWorkbook(input);
   const countries: BasisCountry[] = [];
   for (const sheet of workbook.worksheets) {
     const match = /^DK-([A-Z]{2})$/.exec(sheet.name.trim().toUpperCase());
