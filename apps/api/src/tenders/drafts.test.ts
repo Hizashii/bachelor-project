@@ -1,6 +1,7 @@
 import {
   findTemplateVersion,
   type TemplateVersionBinding,
+  verifiedTemplateView,
 } from "@freight-desk/shared";
 import { describe, expect, it } from "vitest";
 import { StorageError } from "../storage/errors.ts";
@@ -289,6 +290,101 @@ describe("tender draft permissions", () => {
     expect(
       (await service.getDraft(carrierA, "t1", "express-price")).values[cell],
     ).toBe("100");
+  });
+});
+
+describe("tender draft cell rules", () => {
+  const view = verifiedTemplateView("express-price");
+
+  // Finds the first cell on any sheet whose column kind and row kind match.
+  function firstCell(
+    columnKind: (kind: string) => boolean,
+    rowIs: (rowKind: string | undefined) => boolean,
+  ): string {
+    for (const sheet of view.sheets) {
+      for (const section of sheet.sections) {
+        for (const row of section.rows) {
+          for (const column of section.columns) {
+            if (
+              column.sourceColumn &&
+              columnKind(column.kind) &&
+              rowIs(row.kind)
+            ) {
+              return `express-price|${sheet.name}|${column.sourceColumn}${row.sourceRow}`;
+            }
+          }
+        }
+      }
+    }
+    throw new Error("No matching cell in the express price workbook.");
+  }
+
+  async function trySave(principal: Principal, values: Record<string, string>) {
+    const service = new TenderDraftService(
+      new FakeDocuments() as unknown as PrincipalDocuments,
+    );
+    const binding = expressBinding();
+    await service.configure(staff, "t1", {
+      expressPriceTemplate: binding,
+      invitedCarrierIds: ["carrier-a"],
+    });
+    return service.saveDraftForTender(principal, "t1", {
+      templateId: "express-price",
+      templateVersion: binding.templateVersion,
+      sourceSha256: binding.sourceSha256,
+      expectedRevision: 0,
+      values,
+    });
+  }
+
+  async function validationErrors(
+    principal: Principal,
+    values: Record<string, string>,
+  ) {
+    const error = await trySave(principal, values).catch((e) => e);
+    expect(error).toBeInstanceOf(TenderDraftValidationError);
+    return (error as TenderDraftValidationError).errors;
+  }
+
+  it.each([
+    ["staff", staff],
+    ["carrier", carrierA],
+  ])(
+    "rejects fixed cells even in a hand-made request from %s",
+    async (_name, principal) => {
+      const structural = firstCell(
+        (k) => k === "structural",
+        () => true,
+      );
+      const total = firstCell(
+        (k) => k.startsWith("editable"),
+        (r) => r === "total",
+      );
+      const values = {
+        [structural]: "1",
+        [total]: "1",
+        "express-price|No such sheet|C14": "1",
+        "customer-bidding|DK-BE|C14": "1",
+        "express-price|DK-BE|not-a-cell": "1",
+      };
+      const errors = await validationErrors(principal, values);
+      expect(Object.keys(errors).sort()).toEqual(Object.keys(values).sort());
+    },
+  );
+
+  it("saves a cell of each editable kind", async () => {
+    for (const kind of ["editable-decimal", "editable-currency"]) {
+      const cell = firstCell(
+        (k) => k === kind,
+        (r) => r !== "total",
+      );
+      const saved = await trySave(carrierA, { [cell]: "12,5" });
+      expect(saved.values[cell]).toBe("12,5");
+    }
+    const text = "express-price|DK-BE|C7";
+    expect((await trySave(carrierA, { [text]: "Note" })).values[text]).toBe(
+      "Note",
+    );
   });
 });
 
