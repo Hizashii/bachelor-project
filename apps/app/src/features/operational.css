@@ -1301,6 +1301,12 @@
   min-width: 5.5rem;
   width: 100%;
 }
+.sea-sheet tbody tr:hover td {
+  background-color: #f1ece1;
+}
+.sea-sheet thead th {
+  box-shadow: 0 1px 0 var(--color-border);
+}
 .sea-sheet .sea-left {
   background: #e8eef5;
 }

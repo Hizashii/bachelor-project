@@ -538,8 +538,9 @@ h3 {
   font-size: 0.8rem;
 }
 .workbook-table-scroll {
+  max-height: 70vh;
   max-width: 100%;
-  overflow-x: auto;
+  overflow: auto;
   overscroll-behavior-inline: contain;
 }
 .workbook-table-stack {
@@ -583,6 +584,9 @@ h3 {
   min-width: 100%;
   table-layout: auto;
   width: max-content;
+}
+.workbook-table {
+  font-size: 0.9rem;
 }
 .workbook-table th,
 .workbook-table td {
@@ -637,10 +641,10 @@ h3 {
   font-weight: 500;
   margin-top: 0.15rem;
 }
-.workbook-identifying-column {
+.workbook-table .workbook-identifying-column {
   background: #fff;
   left: 0;
-  min-width: 240px !important;
+  min-width: 240px;
   position: sticky;
   width: 240px;
   z-index: 2;
@@ -655,9 +659,9 @@ h3 {
 .workbook-table tbody td {
   background: #fff;
 }
-.workbook-total-row th,
-.workbook-total-row td {
-  background: #f5f3ef !important;
+.workbook-table .workbook-total-row th,
+.workbook-table .workbook-total-row td {
+  background: #f5f3ef;
   border-top: 2px solid #c9c0b3;
 }
 .workbook-input {
@@ -685,10 +689,10 @@ h3 {
   min-height: 2.25rem;
   padding: 0.52rem 0.55rem;
 }
-.workbook-structural-cell {
+.workbook-table td.workbook-structural-cell {
   background: #f7f6f3;
 }
-.workbook-formula-cell {
+.workbook-table td.workbook-formula-cell {
   background: #edf1f3;
   border-left: 3px solid #aab6bf;
 }
@@ -963,6 +967,22 @@ h3 {
 
 .table-frame tbody tr:hover {
   background-color: rgb(16 43 68 / 4%);
+}
+
+.workbook-table
+  tbody
+  tr:nth-child(even):not(.workbook-total-row)
+  td:not(.workbook-formula-cell):not(.workbook-structural-cell),
+.workbook-table tbody tr:nth-child(even):not(.workbook-total-row) th {
+  background-color: #faf9f6;
+}
+
+.workbook-table
+  tbody
+  tr:not(.workbook-total-row):hover
+  td:not(.workbook-formula-cell):not(.workbook-structural-cell),
+.workbook-table tbody tr:not(.workbook-total-row):hover th {
+  background-color: #f1ece1;
 }
 
 .file-message,
