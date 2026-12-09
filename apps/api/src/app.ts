@@ -21,6 +21,7 @@ import type { Database } from "./db/pool.ts";
 import { registerFreightRoutes } from "./freight/routes.ts";
 import { createFreightServices } from "./freight/services.ts";
 import { serializeApiError } from "./http/errors.ts";
+import { loggerOptions } from "./http/logging.ts";
 import { registerStaticApp } from "./http/staticApp.ts";
 import { StorageError } from "./storage/errors.ts";
 import { PrincipalDocuments } from "./storage/principalDocuments.ts";
@@ -53,10 +54,7 @@ export function buildApi(options: BuildApiOptions): FastifyInstance {
   });
   const server = Fastify({
     // URLs can contain one-time invitation or reset tokens, so never log request URLs.
-    logger:
-      environment.NODE_ENV !== "test"
-        ? { redact: ["req.url", "req.headers.cookie"] }
-        : false,
+    logger: loggerOptions(environment.NODE_ENV),
     bodyLimit: environment.MAX_UPLOAD_BYTES,
     trustProxy: environment.TRUST_PROXY,
   });
