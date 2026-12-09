@@ -119,6 +119,44 @@ describe("sea template import", () => {
     expect(parsed.rows[599]?.quantities.dc20).toBe(614);
   });
 
+  it("copes with typed numbers in several styles, blanks and a gap between ports", async () => {
+    const parsed = await parseSeaTemplate(
+      await template((sheet) => {
+        sheet.getCell("B17").value = "Qingdao";
+        sheet.getCell("B16").value = null;
+        sheet.getCell("H15").value = "1.250,50";
+        sheet.getCell("I15").value = "USD 1 250";
+        sheet.getCell("J15").value = "1,250.5";
+        sheet.getCell("K15").value = "N/A";
+        sheet.getCell("P15").value = "-";
+        sheet.getCell("H17").value = "$99";
+        sheet.getCell("B18").value = "Total";
+      }),
+    );
+    expect(parsed.rows.map((row) => row.city)).toEqual(["Shanghai", "Qingdao"]);
+    expect(parsed.rows[0]?.usdCents).toMatchObject({
+      dc20: 125_050,
+      dc40: 125_000,
+      hc40: 125_050,
+      lcl: null,
+    });
+    expect(parsed.rows[0]?.charges.blFee).toBe(0);
+    expect(parsed.rows[1]?.usdCents.dc20).toBe(9_900);
+  });
+
+  it("refuses values the platform cannot store, naming the row", async () => {
+    const tooBig = await template((sheet) => {
+      sheet.getCell("D15").value = 1e15;
+    });
+    await expect(parseSeaTemplate(tooBig)).rejects.toThrow(/Row 15.*larger/);
+    const longName = await template((sheet) => {
+      sheet.getCell("B15").value = "x".repeat(101);
+    });
+    await expect(parseSeaTemplate(longName)).rejects.toThrow(
+      /Row 15.*port name/,
+    );
+  });
+
   it("refuses a file with more port rows than the platform accepts", async () => {
     await expect(
       parseSeaTemplate(

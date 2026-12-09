@@ -5,6 +5,7 @@
 import {
   COUNTRY_CODES,
   detectSeaCountry,
+  SEA_LIMITS,
   SEA_MAX_LANES,
 } from "@freight-desk/shared";
 import ExcelJS from "exceljs";
@@ -16,6 +17,7 @@ export type SeaTemplateInput = Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0];
 const GROUP_ROW = 13;
 const HEADER_ROW = 14;
 const FIRST_DATA_ROW = 15;
+const MAX_BLANK_ROWS = 25;
 
 export type SeaTemplateRow = {
   row: number;
@@ -159,14 +161,37 @@ function mapColumns(sheet: ExcelJS.Worksheet): Map<number, Column> {
   return columns;
 }
 
-function toNumber(raw: string | number | null, where: string): number {
+const NOT_A_PRICE = new Set(["", "-", "–", "n/a", "na", "none", "null"]);
+
+// Typed numbers come in many styles: 1250.5, 1,250.50, 1.250,50, "USD 1 250", "$99".
+// Three digits after the only separator is a thousands separator, as prices have two decimals.
+function typedNumber(raw: string): number {
+  const text = raw
+    .toLowerCase()
+    .replace(/[\s\u00a0]|usd|dkk|eur|kr\.?|[$€]/g, "");
+  if (NOT_A_PRICE.has(text)) return 0;
+  if (/^\d{1,3}(\.\d{3})+$/.test(text)) return Number(text.replace(/\./g, ""));
+  if (/^\d{1,3}(,\d{3})+$/.test(text)) return Number(text.replace(/,/g, ""));
+  const decimalIsComma = text.lastIndexOf(",") > text.lastIndexOf(".");
+  return Number(
+    decimalIsComma
+      ? text.replace(/\./g, "").replace(",", ".")
+      : text.replace(/,/g, ""),
+  );
+}
+
+function toNumber(
+  raw: string | number | null,
+  where: string,
+  max: number,
+): number {
   if (raw === null || raw === "") return 0;
-  const value =
-    typeof raw === "number"
-      ? raw
-      : Number(raw.replace(/\s/g, "").replace(",", "."));
+  const value = typeof raw === "number" ? raw : typedNumber(raw);
   if (!Number.isFinite(value) || value < 0) {
     throw new SeaTemplateError(`${where} is not a valid number.`);
+  }
+  if (value > max) {
+    throw new SeaTemplateError(`${where} is larger than the platform accepts.`);
   }
   return value;
 }
@@ -177,6 +202,11 @@ function readRow(
   columns: Map<number, Column>,
 ): SeaTemplateRow & { texts: Record<string, string> } {
   const row = sheet.getRow(rowNumber);
+  if (text(row.getCell(2)).length > SEA_LIMITS.cityLength) {
+    throw new SeaTemplateError(
+      `Row ${rowNumber}: the port name is longer than ${SEA_LIMITS.cityLength} characters.`,
+    );
+  }
   const result = {
     row: rowNumber,
     countryCode: rowCountry(text(row.getCell(3)), text(row.getCell(2))),
@@ -200,15 +230,19 @@ function readRow(
     if (column.kind === "text") {
       result.texts[column.key] = text(cell);
     } else if (column.kind === "qty") {
-      const units = Math.round(toNumber(plain(cell), where));
+      const units = Math.round(
+        toNumber(plain(cell), where, SEA_LIMITS.quantity),
+      );
       if (column.key === "lcl") result.quantities.lclCbm = units;
       else result.quantities[column.key] = units;
     } else if (column.kind === "usd") {
-      const cents = Math.round(toNumber(plain(cell), where) * 100);
+      const cents = Math.round(
+        toNumber(plain(cell), where, SEA_LIMITS.usdCents / 100) * 100,
+      );
       result.usdCents[column.key] = cents > 0 ? cents : null;
     } else {
       result.charges[column.key] = Math.round(
-        toNumber(plain(cell), where) * 100,
+        toNumber(plain(cell), where, SEA_LIMITS.chargeOre / 100) * 100,
       );
     }
   }
@@ -253,9 +287,13 @@ export async function parseSeaTemplate(
   }
   const columns = mapColumns(sheet);
   const rows: (SeaTemplateRow & { texts: Record<string, string> })[] = [];
-  for (let n = FIRST_DATA_ROW; ; n += 1) {
+  let blankRun = 0;
+  for (let n = FIRST_DATA_ROW; blankRun < MAX_BLANK_ROWS; n += 1) {
     const name = text(sheet.getRow(n).getCell(2));
-    if (!name || squash(name) === "total") break;
+    if (squash(name) === "total") break;
+    // A blank line between ports is skipped; a long empty stretch means the list has ended.
+    blankRun = name ? 0 : blankRun + 1;
+    if (!name) continue;
     if (rows.length === SEA_MAX_LANES) {
       throw new SeaTemplateError(
         `The template has more than ${SEA_MAX_LANES} port rows.`,

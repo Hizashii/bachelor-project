@@ -94,6 +94,14 @@ export const exchangeRateInputSchema = z
 
 export const SEA_MAX_LANES = MAX_LANES;
 
+// The largest values a sea template cell may hold, so a file can be refused with a clear message.
+export const SEA_LIMITS = {
+  cityLength: 100,
+  quantity: MAX_QUANTITY,
+  usdCents: MAX_USD_CENTS,
+  chargeOre: MAX_CHARGE_ORE,
+} as const;
+
 export type SeaLaneInput = z.infer<typeof seaLaneInputSchema>;
 export type SeaLane = z.infer<typeof seaLaneSchema>;
 export type SeaLanePrice = z.infer<typeof seaLanePriceSchema>;
