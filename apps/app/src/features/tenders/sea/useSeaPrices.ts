@@ -103,7 +103,7 @@ export function useSeaPrices(
       item,
       lane: lanes.find(
         (lane) =>
-          lane.countryCode === parsed.countryCode &&
+          lane.countryCode === (item.countryCode ?? parsed.countryCode) &&
           samePort(lane.city, item.city),
       ),
     }));

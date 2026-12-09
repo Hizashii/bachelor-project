@@ -112,8 +112,12 @@ export function useSeaLaneRows(tenderId: string, t: SeaText) {
 
   // Adds or updates the origins listed in a filled-in template, so staff can review and save.
   const importTemplate = (parsed: SeaTemplateView) => {
-    const code = parsed.countryCode;
-    if (!code) return setMessage(t.unknownCountry);
+    // Each row carries its own country; the file's main country covers rows that do not.
+    const countryOf = (item: SeaTemplateView["rows"][number]) =>
+      item.countryCode ?? parsed.countryCode;
+    if (parsed.rows.some((item) => !countryOf(item))) {
+      return setMessage(t.unknownCountry);
+    }
     setRows((current) => {
       const next = current.filter((row) => row.city.trim());
       let key = Math.max(-1, ...next.map((row) => row.key)) + 1;
@@ -124,6 +128,7 @@ export function useSeaLaneRows(tenderId: string, t: SeaText) {
           hc40: String(item.quantities.hc40),
           lclCbm: String(item.quantities.lclCbm),
         };
+        const code = countryOf(item) ?? "";
         const at = next.findIndex(
           (row) => row.countryCode === code && samePort(row.city, item.city),
         );

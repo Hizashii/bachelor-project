@@ -15,6 +15,7 @@ export type SeaTemplateView = {
   departureFrequency: string;
   transitTime: string;
   rows: {
+    countryCode: string | null;
     city: string;
     quantities: { dc20: number; dc40: number; hc40: number; lclCbm: number };
     usdCents: Record<"dc20" | "dc40" | "hc40" | "lcl", number | null>;
