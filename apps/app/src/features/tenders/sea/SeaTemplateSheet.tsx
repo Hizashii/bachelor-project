@@ -70,6 +70,7 @@ export function SeaTemplateSheet({
       {editLanes || editPrices ? (
         <SeaTemplateUpload
           label={isCarrier ? t.uploadCarrier : t.uploadStaff}
+          buttonLabel={t.chooseFile}
           onParsed={isCarrier ? prices.importTemplate : lanes.importTemplate}
           onError={isCarrier ? prices.setMessage : lanes.setMessage}
         />

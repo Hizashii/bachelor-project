@@ -1,14 +1,17 @@
 // Lets a person pick a filled-in Import Sea template; the parsed rows go to the sheet to review.
 
+import { useId } from "react";
 import { ApiError } from "../../../api/client";
 import { parseSeaTemplateFile, type SeaTemplateView } from "./seaApi";
 
 export function SeaTemplateUpload({
   label,
+  buttonLabel,
   onParsed,
   onError,
 }: {
   label: string;
+  buttonLabel: string;
   onParsed: (parsed: SeaTemplateView) => void;
   onError: (message: string) => void;
 }) {
@@ -20,10 +23,14 @@ export function SeaTemplateUpload({
       onError(error instanceof ApiError ? error.message : String(error));
     }
   }
+  const inputId = useId();
+  // The browser's own "Choose file" button cannot be translated, so a styled label stands in for it.
   return (
-    <label className="field">
-      {label}
+    <div className="field">
+      <span>{label}</span>
       <input
+        id={inputId}
+        className="file-input"
         type="file"
         accept=".xlsx"
         aria-label={label}
@@ -32,6 +39,12 @@ export function SeaTemplateUpload({
           event.target.value = "";
         }}
       />
-    </label>
+      <label
+        className="button button-secondary file-input-label"
+        htmlFor={inputId}
+      >
+        {buttonLabel}
+      </label>
+    </div>
   );
 }
