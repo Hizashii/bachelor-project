@@ -129,6 +129,55 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
       ) : null}
       <form className="white-card tender-form" onSubmit={submit} noValidate>
         <div className="tender-form-grid">
+          <Field label={copy.transportMode} htmlFor="tender-transport-mode">
+            <select
+              id="tender-transport-mode"
+              value={values.transportMode ?? "road"}
+              onChange={(event) =>
+                update(
+                  "transportMode",
+                  pickOption(transportModes, event.target.value) ?? "road",
+                )
+              }
+            >
+              {transportModes.map((mode) => (
+                <option key={mode} value={mode}>
+                  {copy.transportModes[mode]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {values.transportMode !== "road" ? null : (
+            <Field label={copy.deliveryType} htmlFor="tender-delivery-type">
+              <select
+                id="tender-delivery-type"
+                value={values.deliveryType ?? ""}
+                aria-invalid={Boolean(fieldErrors.deliveryType)}
+                aria-describedby={
+                  fieldErrors.deliveryType
+                    ? "tender-delivery-type-error"
+                    : undefined
+                }
+                onChange={(event) =>
+                  update(
+                    "deliveryType",
+                    event.target.value === ""
+                      ? null
+                      : (event.target.value as DeliveryType),
+                  )
+                }
+              >
+                <option value="">{copy.chooseDeliveryType}</option>
+                <option value="express">{copy.express}</option>
+                <option value="economy">{copy.economy}</option>
+              </select>
+              {fieldErrors.deliveryType ? (
+                <span className="field-error" id="tender-delivery-type-error">
+                  {fieldErrors.deliveryType}
+                </span>
+              ) : null}
+            </Field>
+          )}
           <TenderField
             id="tender-name"
             label={copy.tenderName}
@@ -212,44 +261,8 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
                   </span>
                 ) : null}
               </Field>
-              <Field label={copy.deliveryType} htmlFor="tender-delivery-type">
-                <select
-                  id="tender-delivery-type"
-                  value={values.deliveryType ?? ""}
-                  onChange={(event) =>
-                    update(
-                      "deliveryType",
-                      event.target.value === ""
-                        ? null
-                        : (event.target.value as DeliveryType),
-                    )
-                  }
-                >
-                  <option value="">{copy.chooseDeliveryType}</option>
-                  <option value="economy">{copy.economy}</option>
-                  <option value="express">{copy.express}</option>
-                </select>
-              </Field>
             </>
           )}
-          <Field label={copy.transportMode} htmlFor="tender-transport-mode">
-            <select
-              id="tender-transport-mode"
-              value={values.transportMode ?? "road"}
-              onChange={(event) =>
-                update(
-                  "transportMode",
-                  pickOption(transportModes, event.target.value) ?? "road",
-                )
-              }
-            >
-              {transportModes.map((mode) => (
-                <option key={mode} value={mode}>
-                  {copy.transportModes[mode]}
-                </option>
-              ))}
-            </select>
-          </Field>
           <TenderField
             id="tender-round-number"
             label={copy.round}
@@ -331,6 +344,14 @@ function validate(values: TenderDraftValues, locale: Locale): FieldErrors {
             locale === "da"
               ? "Vaelg LDM, CBM eller pallet."
               : "Choose LDM, CBM, or pallet.",
+        }),
+    ...(values.transportMode !== "road" || values.deliveryType
+      ? {}
+      : {
+          deliveryType:
+            locale === "da"
+              ? "Vælg express eller economy."
+              : "Choose express or economy.",
         }),
     ...(values.name.trim() ? {} : { name: required }),
     ...(values.customerReference.trim() ? {} : { customerReference: required }),

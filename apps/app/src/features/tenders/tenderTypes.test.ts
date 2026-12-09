@@ -23,4 +23,10 @@ describe("draftInputOf", () => {
     expect(input.shipmentBasis).toBeNull();
     expect(input.transportMode).toBe("sea");
   });
+
+  it("sends no delivery type on an air tender", () => {
+    const input = draftInputOf({ ...filled, transportMode: "air" });
+    expect(input.deliveryType).toBeNull();
+    expect(input.transportMode).toBe("air");
+  });
 });
