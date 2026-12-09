@@ -18,10 +18,10 @@ const localeCopy = {
     invitedTendersEmptyTitle: "Du har ingen inviterede udbud",
     invitedTendersEmptyText:
       "Vi viser et udbud her, når din virksomhed bliver inviteret.",
-    tenderSupportEyebrow: "Tilgængelige værktøjer",
-    tenderSupportTitle: "Arbejd videre i de nuværende værktøjer",
+    tenderSupportEyebrow: "Genveje",
+    tenderSupportTitle: "Andre værktøjer",
     tenderSupportText:
-      "Udbudsoprettelse er ikke tilgængelig endnu. Dine eksisterende værktøjer er stadig her.",
+      "Upload forsendelser, sammenlign tilbud eller se de gemte filer.",
     newTender: "Opret udbud",
     newTenderDescription:
       "Gem de grundlæggende oplysninger som en kladde. Udbuddet er ikke publiceret.",
@@ -61,6 +61,7 @@ const localeCopy = {
     saveTenderDraft: "Gem kladde",
     savingTender: "Gemmer…",
     tenderSearch: "Søg på navn eller kundereference",
+    tenderSearchButton: "Søg",
     tenderStatusFilter: "Status",
     allTenderStatuses: "Alle statuser",
     draft: "Kladde",
@@ -188,6 +189,11 @@ const localeCopy = {
     resetPassword: "Nulstil adgangskode",
     suspend: "Deaktiver",
     reactivate: "Aktivér",
+    roleMaster: "Administrator",
+    roleConsultant: "Konsulent",
+    roleCarrier: "Transportør",
+    statusActive: "Aktiv",
+    statusSuspended: "Deaktiveret",
     inviteUser: "Inviter bruger",
     email: "E-mail",
     role: "Rolle",
@@ -316,7 +322,7 @@ const localeCopy = {
     cloudUnavailable: "Lagring er midlertidigt utilgængelig.",
     requestFailed: "Anmodningen kunne ikke gennemføres.",
     localStorageActive:
-      "Lokal lagring er aktiv. Data gemmes på denne computer.",
+      "Filer gemmes på serverens disk, ikke i SharePoint. Det er kun til test.",
     confirmRemove: "Vil du fjerne denne fil fra virksomhedens lagring?",
     compare: "Sammenlign",
     carriers: "Transportører",
@@ -530,10 +536,10 @@ const localeCopy = {
     invitedTendersEmptyTitle: "You have no invited tenders",
     invitedTendersEmptyText:
       "A tender will appear here when your company is invited.",
-    tenderSupportEyebrow: "Available tools",
-    tenderSupportTitle: "Continue with the current tools",
+    tenderSupportEyebrow: "Shortcuts",
+    tenderSupportTitle: "Other tools",
     tenderSupportText:
-      "Tender creation is not available yet. Your existing tools are still here.",
+      "Upload shipments, compare bids or look at the stored files.",
     newTender: "Create tender",
     newTenderDescription:
       "Save the core details as a draft. The tender is not published.",
@@ -573,6 +579,7 @@ const localeCopy = {
     saveTenderDraft: "Save draft",
     savingTender: "Saving…",
     tenderSearch: "Search by name or customer reference",
+    tenderSearchButton: "Search",
     tenderStatusFilter: "Status",
     allTenderStatuses: "All statuses",
     draft: "Draft",
@@ -702,6 +709,11 @@ const localeCopy = {
     resetPassword: "Reset password",
     suspend: "Suspend",
     reactivate: "Reactivate",
+    roleMaster: "Administrator",
+    roleConsultant: "Consultant",
+    roleCarrier: "Carrier",
+    statusActive: "Active",
+    statusSuspended: "Suspended",
     inviteUser: "Invite user",
     email: "E-mail",
     role: "Role",
@@ -828,7 +840,7 @@ const localeCopy = {
     cloudUnavailable: "Storage is temporarily unavailable.",
     requestFailed: "The request could not be completed.",
     localStorageActive:
-      "Local storage is active. Data is stored on this computer.",
+      "Files are kept on the server disk, not in SharePoint. This is for testing only.",
     confirmRemove: "Remove this file from company storage?",
     compare: "Compare",
     carriers: "Carriers",
@@ -1031,4 +1043,20 @@ export type Copy = (typeof localeCopy)[Locale];
 
 export function getCopy(locale: Locale): Copy {
   return localeCopy[locale];
+}
+
+// Plain-language name for a user role or account status, for screens that show them.
+export function roleLabel(
+  copy: Copy,
+  role: "carrier" | "consultant" | "master",
+) {
+  return {
+    master: copy.roleMaster,
+    consultant: copy.roleConsultant,
+    carrier: copy.roleCarrier,
+  }[role];
+}
+
+export function statusLabel(copy: Copy, status: string) {
+  return status === "active" ? copy.statusActive : copy.statusSuspended;
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import type { SafeUserProfile } from "../auth/auth";
 import type { Locale } from "../i18n";
-import { getCopy } from "../i18n";
+import { getCopy, roleLabel } from "../i18n";
 
 type AppShellProps = {
   locale: Locale;
@@ -55,7 +55,7 @@ export function AppShell({
         </fieldset>
         <div className="session-label">
           <span>
-            {copy.loggedInAs} {user.displayName} · {user.role}
+            {copy.loggedInAs} {user.displayName} · {roleLabel(copy, user.role)}
           </span>
           <button
             className="session-link"

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, apiFetch, postJson } from "../../api/client";
 import type { Locale } from "../../i18n";
-import { getCopy } from "../../i18n";
+import { getCopy, roleLabel, statusLabel } from "../../i18n";
 
 type Carrier = { id: string; displayName: string; status: string };
 type Account = {
@@ -103,7 +103,9 @@ function CarrierSection({
         {carriers.map((carrier) => (
           <li key={carrier.id}>
             <span>{carrier.displayName}</span>
-            <span className="bid-waiting">{carrier.status}</span>
+            <span className="bid-waiting">
+              {statusLabel(copy, carrier.status)}
+            </span>
             <button
               className="button button-secondary"
               type="button"
@@ -197,8 +199,8 @@ function UserRow({ copy, user, run }: { copy: Copy; user: Account; run: Run }) {
   return (
     <tr>
       <td>{user.email}</td>
-      <td>{user.role}</td>
-      <td>{user.status}</td>
+      <td>{roleLabel(copy, user.role)}</td>
+      <td>{statusLabel(copy, user.status)}</td>
       <td>
         <button
           className="button button-secondary"
@@ -273,9 +275,9 @@ function InviteForm({
           value={role}
           onChange={(e) => setRole(e.target.value as Account["role"])}
         >
-          <option value="carrier">carrier</option>
-          <option value="consultant">consultant</option>
-          <option value="master">master</option>
+          <option value="carrier">{copy.roleCarrier}</option>
+          <option value="consultant">{copy.roleConsultant}</option>
+          <option value="master">{copy.roleMaster}</option>
         </select>
       </label>
       <label>

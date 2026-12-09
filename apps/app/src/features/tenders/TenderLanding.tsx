@@ -159,7 +159,7 @@ function SearchBar({
         <option value="archived">{copy.archived}</option>
       </select>
       <button className="button button-secondary" type="submit">
-        {copy.tenderSearch}
+        {copy.tenderSearchButton}
       </button>
     </form>
   );
