@@ -1,7 +1,7 @@
 // These tests prove sea lanes are staff-written on draft sea tenders only, unique per
 // country and city, and readable by invited carriers.
 
-import type { SeaLaneInput } from "@freight-desk/shared";
+import { SEA_MAX_LANES, type SeaLaneInput } from "@freight-desk/shared";
 import { describe, expect, it } from "vitest";
 import type { AccessContext } from "../auth/permissions.ts";
 import { permissions } from "../auth/permissions.ts";
@@ -130,9 +130,9 @@ describe("sea lanes", () => {
     ]);
   });
 
-  it("rejects more than 200 lanes and an empty list", async () => {
+  it("rejects more lanes than the limit and an empty list", async () => {
     const { lanes, tenderId } = await setup();
-    const many = Array.from({ length: 201 }, (_, index) =>
+    const many = Array.from({ length: SEA_MAX_LANES + 1 }, (_, index) =>
       lane("DE", `City ${index}`),
     );
     await expect(lanes.save(staff, tenderId, many, 0)).rejects.toThrow();

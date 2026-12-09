@@ -2,7 +2,11 @@
 // Columns are found by their header text, so all the country templates read the same way.
 // Formulas are never evaluated: only the values stored in the file are used.
 
-import { detectSeaCountry } from "@freight-desk/shared";
+import {
+  COUNTRY_CODES,
+  detectSeaCountry,
+  SEA_MAX_LANES,
+} from "@freight-desk/shared";
 import ExcelJS from "exceljs";
 
 export class SeaTemplateError extends Error {}
@@ -12,10 +16,11 @@ export type SeaTemplateInput = Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0];
 const GROUP_ROW = 13;
 const HEADER_ROW = 14;
 const FIRST_DATA_ROW = 15;
-const MAX_ROWS = 200;
 
 export type SeaTemplateRow = {
   row: number;
+  // From the Country column of the row, or from its port name; null when neither is known.
+  countryCode: string | null;
   city: string;
   quantities: { dc20: number; dc40: number; hc40: number; lclCbm: number };
   usdCents: {
@@ -52,6 +57,24 @@ type Column =
   | { kind: "text"; key: "carrier" | "frequency" | "transit" };
 
 const squash = (value: string) => value.toLowerCase().replace(/\s+/g, "");
+
+const COUNTRY_BY_NAME = new Map(
+  COUNTRY_CODES.map((code) => [
+    squash(new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code),
+    code,
+  ]),
+);
+
+// The Country column holds a name such as "China"; a port from S&A's lists also tells the country.
+function rowCountry(name: string, city: string): string | null {
+  const wanted = squash(name);
+  // "Indian" in a template still means India: fall back to the longest country name it starts with.
+  const prefix = [...COUNTRY_BY_NAME.keys()]
+    .filter((known) => wanted.startsWith(known))
+    .sort((a, b) => b.length - a.length)[0];
+  const code = COUNTRY_BY_NAME.get(wanted) ?? COUNTRY_BY_NAME.get(prefix ?? "");
+  return code ?? detectSeaCountry([city]);
+}
 
 function plain(cell: ExcelJS.Cell): string | number | null {
   const value = cell.value;
@@ -156,6 +179,7 @@ function readRow(
   const row = sheet.getRow(rowNumber);
   const result = {
     row: rowNumber,
+    countryCode: rowCountry(text(row.getCell(3)), text(row.getCell(2))),
     city: text(row.getCell(2)),
     quantities: { dc20: 0, dc40: 0, hc40: 0, lclCbm: 0 },
     usdCents: { dc20: null, dc40: null, hc40: null, lcl: null },
@@ -229,9 +253,14 @@ export async function parseSeaTemplate(
   }
   const columns = mapColumns(sheet);
   const rows: (SeaTemplateRow & { texts: Record<string, string> })[] = [];
-  for (let n = FIRST_DATA_ROW; n < FIRST_DATA_ROW + MAX_ROWS; n += 1) {
+  for (let n = FIRST_DATA_ROW; ; n += 1) {
     const name = text(sheet.getRow(n).getCell(2));
     if (!name || squash(name) === "total") break;
+    if (rows.length === SEA_MAX_LANES) {
+      throw new SeaTemplateError(
+        `The template has more than ${SEA_MAX_LANES} port rows.`,
+      );
+    }
     rows.push(readRow(sheet, n, columns));
   }
   if (rows.length === 0) {

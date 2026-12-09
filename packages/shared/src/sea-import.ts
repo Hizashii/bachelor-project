@@ -19,7 +19,7 @@ export const SEA_UNIT_TYPES = ["dc20", "dc40", "hc40", "lcl"] as const;
 export type SeaUnitType = (typeof SEA_UNIT_TYPES)[number];
 
 const MAX_QUANTITY = 10_000;
-const MAX_LANES = 200;
+const MAX_LANES = 2000;
 const MAX_USD_CENTS = 1_000_000;
 const MAX_CHARGE_ORE = 10_000_000;
 export const MIN_RATE = 10_000;

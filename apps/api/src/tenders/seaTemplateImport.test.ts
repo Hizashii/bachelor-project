@@ -1,6 +1,7 @@
 // These tests prove a filled-in Import Sea template is read from its header text, ignoring
 // formulas, and that a file that is not the template is refused.
 
+import { SEA_MAX_LANES } from "@freight-desk/shared";
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { parseSeaTemplate, SeaTemplateError } from "./seaTemplateImport.ts";
@@ -92,6 +93,42 @@ describe("sea template import", () => {
       usdCents: { dc20: 125_050, lcl: 4_810, dc40: null },
       charges: { blFee: 65_050, deliveryPerContainer: 320_000 },
     });
+  });
+
+  it("reads a large file with several countries, each row keeping its own country", async () => {
+    const parsed = await parseSeaTemplate(
+      await template((sheet) => {
+        sheet.getCell("B17").value = null;
+        for (let n = 15; n < 615; n += 1) {
+          sheet.getCell(n, 2).value = n % 2 ? `Port ${n}` : "Shanghai";
+          sheet.getCell(n, 3).value = n % 2 ? "Vietnam" : "China";
+          sheet.getCell(n, 4).value = n;
+        }
+        sheet.getCell(615, 2).value = "Total";
+      }),
+    );
+    expect(parsed.rows).toHaveLength(600);
+    expect(parsed.rows[0]).toMatchObject({
+      countryCode: "VN",
+      city: "Port 15",
+    });
+    expect(parsed.rows[1]).toMatchObject({
+      countryCode: "CN",
+      city: "Shanghai",
+    });
+    expect(parsed.rows[599]?.quantities.dc20).toBe(614);
+  });
+
+  it("refuses a file with more port rows than the platform accepts", async () => {
+    await expect(
+      parseSeaTemplate(
+        await template((sheet) => {
+          for (let n = 15; n < 15 + SEA_MAX_LANES + 1; n += 1) {
+            sheet.getCell(n, 2).value = `Port ${n}`;
+          }
+        }),
+      ),
+    ).rejects.toThrow(/more than/);
   });
 
   it("refuses a workbook that is not the template and a bad number", async () => {
