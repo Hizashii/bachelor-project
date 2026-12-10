@@ -27,7 +27,7 @@ const localeCopy = {
       "Gem de grundlæggende oplysninger som en kladde. Udbuddet er ikke publiceret.",
     tenderUnassignedNotice:
       "Skabeloner, forsendelsesgrundlag, evaluering og kommercielle indstillinger er ikke valgt endnu.",
-    editTender: "Rediger kladde",
+    editTender: "Rediger udbud",
     tenderName: "Navn på udbud",
     customerReference: "Kundereference",
     displayTimeZone: "Visningstidszone",
@@ -79,6 +79,71 @@ const localeCopy = {
       "Kladden er ændret et andet sted. Genindlæs den, og prøv igen.",
     reloadTender: "Genindlæs kladde",
     tenderOverview: "Overblik",
+    tenderBidsTab: "Bud",
+    searchLabel: "Søg udbud eller transportør",
+    searchNoResults: "Ingen resultater",
+    compareNoCarriers:
+      "Ingen transportører har en aktiv prisliste endnu, så der er intet at sammenligne. Prislister oprettes og godkendes under Filer og transportørernes egne sider.",
+    compareOpenTitle: "Hvad siden gør i dag, og hvad vi er usikre på",
+    compareOpenToday:
+      "I dag: du angiver én forsendelse (land og postnummer, dato, vægt eller pallier). Vi beregner prisen hos hver transportør ud fra deres aktive prisliste og viser den billigste.",
+    compareOpenGuess:
+      "Det er vores gæt på, hvad I vil sammenligne. Fortæl os, hvis det er forkert. Spørgsmål til S&A:",
+    compareOpenQuestionOne:
+      "Skal siden i stedet sammenligne hele udbud eller enkelte ruter frem for én forsendelse?",
+    compareOpenQuestionTwo: "Skal brændstof og andre gebyrer med i prisen?",
+    compareOpenQuestionThree:
+      "Skal den også vise leveringstid eller pålidelighed?",
+    compareOpenQuestionFour:
+      "Hvilke lande skal den dække? I dag dækker prislisterne kun danske postnumre. Og skal priserne komme fra gemte prislister eller fra de tilbud, transportørerne sender i udbud?",
+    submitBidHint:
+      "Sender dit udfyldte prisark til S&A som dit tilbud. Du kan sende en ny version, så længe udbuddet er åbent.",
+    compareHint:
+      "Sammenligner alle modtagne priser ud fra forsendelsesgrundlaget og viser den billigste.",
+    downloadAllRowsHint:
+      "Henter alle rækker: hver transportørs priser, gebyrer og forsendelsesgrundlaget, så du kan rette dem i Excel.",
+    uploadForCarrierHint:
+      "Sender transportørens udfyldte prisark ind som dets tilbud.",
+    createTenderAction: "Opret udbud",
+    tenderStructureLocked:
+      "Valuta, leveringstype og transporttype kan ikke ændres, når udbuddet er åbnet. Navn, reference, tidszone og frist kan altid rettes.",
+    saveCarriers: "Gem transportører",
+    saveCarriersHint:
+      "Gemmer, hvilke transportører der er inviteret til udbuddet.",
+    statusGuideTitle: "Status: hvad betyder den, og hvad kan jeg gøre?",
+    statusDraftText:
+      "Udbuddet gøres klar. Transportørerne kan endnu ikke sende priser.",
+    statusOpenText:
+      "Transportørerne kan sende priser. Priserne er lukkede, indtil du lukker udbuddet.",
+    statusClosedText:
+      "Der modtages ingen flere priser. Priserne kan nu ses, sammenlignes og en vinder vælges.",
+    statusAwardedText: "En vinder er valgt, og udbuddet er afsluttet.",
+    statusDraftWhy:
+      "Det er en kladde, fordi det er oprettet ({date}), men endnu ikke åbnet.",
+    statusOpenWhy:
+      "Det er åbent, fordi det blev åbnet {date}. Priser afvises, når fristen er udløbet, men udbuddet lukkes først, når du lukker det.",
+    statusClosedWhy:
+      "Det er lukket, fordi det blev lukket {date}. Priserne er nu synlige for jer.",
+    statusAwardedWhy: "Det er tildelt, fordi en vinder blev valgt {date}.",
+    statusAdminNote:
+      "Som administrator kan du flytte udbuddet til en hvilken som helst status. Priser, der allerede er sendt, bevares.",
+    openTenderHint:
+      "Gør udbuddet åbent, så de inviterede transportører kan sende priser.",
+    closeTenderHint:
+      "Stopper for nye priser og viser priserne, så de kan sammenlignes.",
+    reopenTenderHint:
+      "Gør udbuddet åbent igen, så transportørerne kan sende nye priser.",
+    moveToDraft: "Sæt tilbage til kladde",
+    moveToDraftHint:
+      "Gør udbuddet til en kladde igen, så du kan rette alt. Allerede sendte priser bevares.",
+    unawardClose: "Fjern tildeling",
+    unawardCloseHint:
+      "Fjerner vinderen og sætter udbuddet til lukket, så du kan vælge igen.",
+    uploadForCarrier: "Upload prisark",
+    downloadAllRows: "Download alle rækker (Excel)",
+    uploadedForCarrier: "Tilbuddet er uploadet for transportøren.",
+    bidsSealedNote:
+      "Priserne er lukkede, indtil udbuddet er lukket. Luk udbuddet for at sammenligne. En administrator kan genåbne det bagefter.",
     tenderReadiness: "Klarhedstjek",
     tenderDraftNotice:
       "Dette er en kladde og kan ikke behandles som publiceret.",
@@ -216,7 +281,7 @@ const localeCopy = {
     saveBasis: "Gem grundlag",
     basisInvalidRawData:
       "Raadata skal have et helt antal forsendelser og en andel fra 0 til 100 %.",
-    addShipment: "Tilfoej forsendelse",
+    addShipment: "Tilføj forsendelse",
     weightBand: "Vægt",
     awardDone: "Udbuddet er tildelt.",
     award: "Tildel",
@@ -243,6 +308,7 @@ const localeCopy = {
     total: "Total",
     noBids: "Der er ikke modtaget nogen tilbud.",
     closeTender: "Luk udbud",
+    reopenTender: "Genåbn udbud",
     downloadTemplate: "Download skabelon",
     templatesEyebrow: "Dokumentskabeloner",
     templatesTitle: "Kundens Excel-skabeloner",
@@ -361,7 +427,7 @@ const localeCopy = {
       "Fire små trin. Du kan gemme og vende tilbage senere. Totalerne regner vi ud for dig.",
     uploadExisting: "Har du allerede en Excel-prisliste?",
     uploadExistingDetail: "Upload den, så udfylder vi felterne for dig.",
-    uploadExcel: "Upload Excel",
+    uploadExcel: "Vælg prisark (.xlsx)",
     pricingStep: "Hvordan priser du?",
     pricingHint: "Vælg den måde, dine priser beregnes på.",
     fixed: "Pr. forsendelse",
@@ -390,10 +456,37 @@ const localeCopy = {
     uploadedFile: "Uploadet fil",
     zoneError:
       "Tjek zonerne: nogle områder overlapper eller mangler et postnummer.",
-    uploadHeading: "Upload forsendelser",
+    uploadHeading: "Upload Excel",
     uploadIntro:
-      "Vælg en Excel- eller CSV-fil. Vi finder kolonnerne, rydder op og viser, hvad der skal rettes.",
+      "Vælg først, hvad filen er. Så læses den, og udbuddet eller tilbuddet oprettes ud fra den.",
+    noFileChosen: "Ingen fil valgt",
     chooseFile: "Vælg fil",
+    uploadTypeHeading: "Hvad uploader du?",
+    uploadTypePrices: "Transportørens prisark",
+    uploadTypePricesText:
+      "Upload en transportørs udfyldte prisark på et åbent udbud.",
+    chooseExcelFile: "Vælg Excel-fil (.xlsx)",
+    tenderTitleField: "Udbuddets titel (kan rettes bagefter)",
+    createFromExcel: "Opret udbud fra Excel",
+    createFromExcelHint:
+      "Læser filen og opretter udbuddet som kladde med indholdet. Du kan rette titlen og alt andet bagefter.",
+    priceSheetTender: "Åbent udbud",
+    priceSheetCarrier: "Transportør",
+    uploadTypeShipments: "Forsendelsesliste",
+    uploadTypeShipmentsText:
+      "Excel eller CSV med forsendelser (fra, til, vægt). Vi finder kolonnerne og viser, hvad der skal rettes.",
+    uploadTypeExpress: "Nyt express-udbud",
+    uploadTypeExpressText:
+      "Upload grundlaget som Excel (forsendelser pr. land og vægt). Udbuddet oprettes ud fra filen.",
+    uploadTypeEconomy: "Nyt economy-udbud",
+    uploadTypeEconomyText:
+      "Upload grundlaget som Excel (forsendelser pr. land og vægt). Udbuddet oprettes ud fra filen.",
+    uploadTypeSea: "Nyt søfragt-udbud (import)",
+    uploadTypeSeaText:
+      "Upload skabelonen med havne og mængder. Udbuddet oprettes ud fra filen. Eksport kommer senere.",
+    uploadTenderHint:
+      "Denne type filer hører til et udbud. Åbn udbuddet og upload den dér.",
+    uploadTenderAction: "Gå til udbud",
     dropHint: "eller træk filen hertil",
     uploading: "Læser filen …",
     mappingTitle: "Er kolonnerne rigtige?",
@@ -473,7 +566,7 @@ const localeCopy = {
     minimumCharge: "Mindstepris (DKK)",
     effectiveFrom: "Gælder fra",
     saveDraft: "Gem kladde",
-    submitForApproval: "Send til godkendelse",
+    submitForApproval: "Send tilbud",
     tenderSubmitSaveFirst: "Gem dine ændringer, før du sender tilbuddet.",
     tenderSubmitNoDraft: "Gem en prisliste, før du kan sende tilbuddet.",
     unsavedChanges: "Ændringer er ikke gemt endnu.",
@@ -498,6 +591,12 @@ const localeCopy = {
     calcOutside_dates: "Priserne gælder ikke på den dato.",
     calcMissing_postcode: "Skriv både fra- og til-postnummer.",
     calcOrigin_not_covered: "Der hentes ikke fra dette postnummer.",
+    calcCountry_not_covered:
+      "Transportørens tarif dækker ikke det valgte land.",
+    originCountry: "Fra land",
+    destinationCountry: "Til land",
+    compareScopeNote:
+      "Sammenligningen prissætter én forsendelse hos alle transportører ud fra deres gemte tariffer. Fortæl os, hvad den ellers skal sammenligne.",
     calcNo_zone: "Ingen zone dækker dette postnummer.",
     calcMissing_quantity: "Skriv mængden for den valgte prismetode.",
     calcRestriction_exceeded: "Forsendelsen er større end der køres.",
@@ -546,7 +645,7 @@ const localeCopy = {
       "Save the core details as a draft. The tender is not published.",
     tenderUnassignedNotice:
       "Templates, shipment basis, evaluation and commercial settings are not selected yet.",
-    editTender: "Edit draft",
+    editTender: "Edit tender",
     tenderName: "Tender name",
     customerReference: "Customer reference",
     displayTimeZone: "Display time zone",
@@ -598,6 +697,69 @@ const localeCopy = {
       "This draft changed somewhere else. Reload it, then try again.",
     reloadTender: "Reload draft",
     tenderOverview: "Overview",
+    tenderBidsTab: "Bids",
+    searchLabel: "Search tenders or carriers",
+    searchNoResults: "No results",
+    compareNoCarriers:
+      "No carrier has an active price list yet, so there is nothing to compare. Price lists are created and approved under Files and on the carriers' own pages.",
+    compareOpenTitle: "What this page does today, and what we are unsure about",
+    compareOpenToday:
+      "Today: you enter one shipment (country and postcode, date, weight or pallets). We price it with each carrier's active price list and show the cheapest.",
+    compareOpenGuess:
+      "That is our guess at what you want to compare. Tell us if it is wrong. Questions for S&A:",
+    compareOpenQuestionOne:
+      "Should this page compare whole tenders or single lanes instead of one shipment?",
+    compareOpenQuestionTwo: "Should fuel and other fees be added to the price?",
+    compareOpenQuestionThree:
+      "Should it also show delivery time or reliability?",
+    compareOpenQuestionFour:
+      "Which countries should it cover? Today the price lists only cover Danish postcodes. And should prices come from saved price lists or from the bids carriers send in tenders?",
+    submitBidHint:
+      "Sends your filled-in price sheet to S&A as your bid. You can send a new version while the tender is open.",
+    compareHint:
+      "Compares all received prices using the shipment basis and shows the cheapest.",
+    downloadAllRowsHint:
+      "Downloads every row: each carrier's prices, fees and the shipment basis, so you can edit them in Excel.",
+    uploadForCarrierHint:
+      "Sends the carrier's filled-in price sheet in as its bid.",
+    createTenderAction: "Create tender",
+    tenderStructureLocked:
+      "Currency, delivery type and transport mode cannot change once the tender is open. Name, reference, time zone and deadline can always be corrected.",
+    saveCarriers: "Save carriers",
+    saveCarriersHint: "Saves which carriers are invited to this tender.",
+    statusGuideTitle: "Status: what it means and what you can do",
+    statusDraftText:
+      "The tender is being prepared. Carriers cannot send prices yet.",
+    statusOpenText:
+      "Carriers can send prices. Prices stay sealed until you close the tender.",
+    statusClosedText:
+      "No more prices are accepted. Prices can now be seen, compared and a winner chosen.",
+    statusAwardedText: "A winner has been chosen and the tender is finished.",
+    statusDraftWhy:
+      "It is a draft because it was created ({date}) but not opened yet.",
+    statusOpenWhy:
+      "It is open because it was opened {date}. Prices are refused once the deadline has passed, but the tender only closes when you close it.",
+    statusClosedWhy:
+      "It is closed because it was closed {date}. The prices are now visible to you.",
+    statusAwardedWhy: "It is awarded because a winner was chosen {date}.",
+    statusAdminNote:
+      "As an administrator you can move the tender to any status. Prices that were already sent are kept.",
+    openTenderHint:
+      "Makes the tender open so the invited carriers can send prices.",
+    closeTenderHint:
+      "Stops new prices and shows the prices so they can be compared.",
+    reopenTenderHint: "Opens the tender again so carriers can send new prices.",
+    moveToDraft: "Move back to draft",
+    moveToDraftHint:
+      "Makes the tender a draft again so you can change everything. Prices already sent are kept.",
+    unawardClose: "Remove award",
+    unawardCloseHint:
+      "Removes the winner and sets the tender to closed so you can choose again.",
+    uploadForCarrier: "Upload price sheet",
+    downloadAllRows: "Download all rows (Excel)",
+    uploadedForCarrier: "The bid was uploaded for the carrier.",
+    bidsSealedNote:
+      "Prices stay sealed until the tender is closed. Close it to compare. An administrator can reopen it afterwards.",
     tenderReadiness: "Readiness",
     tenderDraftNotice: "This is a draft and cannot be treated as published.",
     ready: "Ready",
@@ -763,6 +925,7 @@ const localeCopy = {
     total: "Total",
     noBids: "No bids have been received.",
     closeTender: "Close tender",
+    reopenTender: "Reopen tender",
     downloadTemplate: "Download template",
     templatesEyebrow: "Document templates",
     templatesTitle: "Customer Excel templates",
@@ -880,7 +1043,7 @@ const localeCopy = {
       "Four small steps. Save and come back any time. We calculate the totals for you.",
     uploadExisting: "Do you already have an Excel price list?",
     uploadExistingDetail: "Upload it and we will fill in the fields for you.",
-    uploadExcel: "Upload Excel",
+    uploadExcel: "Choose price sheet (.xlsx)",
     pricingStep: "How do you price?",
     pricingHint: "Choose how your prices are calculated.",
     fixed: "Per shipment",
@@ -908,10 +1071,37 @@ const localeCopy = {
     saved: "Changes saved",
     uploadedFile: "Uploaded file",
     zoneError: "Check the zones: some areas overlap or a postcode is missing.",
-    uploadHeading: "Upload shipments",
+    uploadHeading: "Upload Excel",
     uploadIntro:
-      "Choose an Excel or CSV file. We find the columns, tidy the data and show what needs fixing.",
+      "First choose what the file is. Then it is read, and the tender or bid is created from it.",
+    noFileChosen: "No file chosen",
     chooseFile: "Choose file",
+    uploadTypeHeading: "What are you uploading?",
+    uploadTypePrices: "Carrier price sheet",
+    uploadTypePricesText:
+      "Upload a carrier's filled-in price sheet onto an open tender.",
+    chooseExcelFile: "Choose Excel file (.xlsx)",
+    tenderTitleField: "Tender title (can be changed afterwards)",
+    createFromExcel: "Create tender from Excel",
+    createFromExcelHint:
+      "Reads the file and creates the tender as a draft with its contents. You can change the title and everything else afterwards.",
+    priceSheetTender: "Open tender",
+    priceSheetCarrier: "Carrier",
+    uploadTypeShipments: "Shipment list",
+    uploadTypeShipmentsText:
+      "Excel or CSV with shipments (from, to, weight). We find the columns and show what needs fixing.",
+    uploadTypeExpress: "New express tender",
+    uploadTypeExpressText:
+      "Upload the basis as Excel (shipments per country and weight). The tender is created from the file.",
+    uploadTypeEconomy: "New economy tender",
+    uploadTypeEconomyText:
+      "Upload the basis as Excel (shipments per country and weight). The tender is created from the file.",
+    uploadTypeSea: "New sea freight tender (import)",
+    uploadTypeSeaText:
+      "Upload the template with ports and quantities. The tender is created from the file. Export comes later.",
+    uploadTenderHint:
+      "This kind of file belongs to a tender. Open the tender and upload it there.",
+    uploadTenderAction: "Go to tenders",
     dropHint: "or drop the file here",
     uploading: "Reading the file …",
     mappingTitle: "Are the columns right?",
@@ -992,7 +1182,7 @@ const localeCopy = {
     minimumCharge: "Minimum charge (DKK)",
     effectiveFrom: "Valid from",
     saveDraft: "Save draft",
-    submitForApproval: "Send for approval",
+    submitForApproval: "Send bid",
     tenderSubmitSaveFirst: "Save your changes before sending the bid.",
     tenderSubmitNoDraft: "Save a price draft before you can send the bid.",
     unsavedChanges: "Changes are not saved yet.",
@@ -1017,6 +1207,12 @@ const localeCopy = {
     calcOutside_dates: "The prices are not valid on that date.",
     calcMissing_postcode: "Enter both the from and to postcode.",
     calcOrigin_not_covered: "This postcode is not collected from.",
+    calcCountry_not_covered:
+      "The carrier's tariff does not cover the chosen country.",
+    originCountry: "From country",
+    destinationCountry: "To country",
+    compareScopeNote:
+      "Compare prices one shipment across all carriers using their saved tariffs. Tell us what else it should compare.",
     calcNo_zone: "No zone covers this postcode.",
     calcMissing_quantity: "Enter the quantity for the chosen pricing method.",
     calcRestriction_exceeded: "The shipment is larger than the carrier takes.",

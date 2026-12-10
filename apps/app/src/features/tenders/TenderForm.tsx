@@ -27,6 +27,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
   const [values, setValues] = useState(emptyTenderDraft);
   const [etag, setEtag] = useState<string>();
   const [loading, setLoading] = useState(editing);
+  const [locked, setLocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -40,6 +41,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
         setError,
         setLoading,
         copy.tenderLoadError,
+        setLocked,
       );
   }, [tenderId, copy.tenderLoadError]);
 
@@ -119,6 +121,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
                   setError,
                   setLoading,
                   copy.tenderLoadError,
+                  setLocked,
                 )
               }
             >
@@ -132,6 +135,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
           <Field label={copy.transportMode} htmlFor="tender-transport-mode">
             <select
               id="tender-transport-mode"
+              disabled={locked}
               value={values.transportMode ?? "road"}
               onChange={(event) =>
                 update(
@@ -151,6 +155,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
             <Field label={copy.deliveryType} htmlFor="tender-delivery-type">
               <select
                 id="tender-delivery-type"
+                disabled={locked}
                 value={values.deliveryType ?? ""}
                 aria-invalid={Boolean(fieldErrors.deliveryType)}
                 aria-describedby={
@@ -203,6 +208,7 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
           <Field label={copy.currency} htmlFor="tender-currency">
             <select
               id="tender-currency"
+              disabled={locked}
               value={values.currency}
               aria-invalid={Boolean(fieldErrors.currency)}
               aria-describedby={
@@ -285,13 +291,20 @@ export function TenderForm({ locale, tenderId }: TenderFormProps) {
           </Field>
         </div>
         <p className="inline-note">{copy.tenderUnassignedNotice}</p>
+        {locked ? (
+          <p className="inline-note">{copy.tenderStructureLocked}</p>
+        ) : null}
         <ActionBar>
           <button
             className="button button-primary"
             type="submit"
             disabled={saving}
           >
-            {saving ? copy.savingTender : copy.saveTenderDraft}
+            {saving
+              ? copy.savingTender
+              : editing
+                ? copy.saveChanges
+                : copy.createTenderAction}
           </button>
         </ActionBar>
       </form>
@@ -391,6 +404,7 @@ async function loadTender(
   setError: (value: string | undefined) => void,
   setLoading: (value: boolean) => void,
   loadError: string,
+  setLocked: (value: boolean) => void,
 ) {
   if (!id) return;
   setLoading(true);
@@ -408,6 +422,7 @@ async function loadTender(
       shipmentBasis: result.tender.shipmentBasis,
     });
     setEtag(result.etag);
+    setLocked(result.tender.status !== "draft");
     setError(undefined);
   } catch {
     setError(loadError);

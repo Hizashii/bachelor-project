@@ -72,6 +72,17 @@ export function TenderComparison({ locale, record, onChanged }: Props) {
     }
   }
 
+  async function exportAllRows() {
+    try {
+      const blob = await downloadFile(
+        `/api/tenders/${tenderId}/export-all.xlsx`,
+      );
+      saveBlob(blob, `tender-${tenderId}-all-rows.xlsx`);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
   async function award(carrierCompanyId: string, reason: string) {
     try {
       onChanged(
@@ -100,6 +111,7 @@ export function TenderComparison({ locale, record, onChanged }: Props) {
         <button
           className="button button-primary"
           type="button"
+          title={copy.compareHint}
           onClick={() => void compare()}
         >
           {copy.compare}
@@ -117,6 +129,14 @@ export function TenderComparison({ locale, record, onChanged }: Props) {
           onClick={() => void exportResult("pdf")}
         >
           {copy.downloadResult} PDF
+        </button>
+        <button
+          className="button button-secondary"
+          type="button"
+          title={copy.downloadAllRowsHint}
+          onClick={() => void exportAllRows()}
+        >
+          {copy.downloadAllRows}
         </button>
       </div>
       {message ? <p role="alert">{message}</p> : null}

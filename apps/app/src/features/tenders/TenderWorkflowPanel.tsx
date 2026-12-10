@@ -15,15 +15,19 @@ import { getCopy } from "../../i18n";
 import { BidStatusPanel } from "./BidStatusPanel";
 import { bindTemplates } from "./bindTemplates";
 import { ShipmentBasisPanel } from "./ShipmentBasisPanel";
+import { StatusGuide, type TenderTarget } from "./StatusGuide";
 import { SeaComparison } from "./sea/SeaComparison";
 import { SeaTemplateSheet } from "./sea/SeaTemplateSheet";
 import { TenderComparison } from "./TenderComparison";
 import type { TenderRecord } from "./tenderTypes";
 
+export type TenderTab = "overview" | "bids";
+
 type Props = {
   locale: Locale;
   role: UserRole;
   record: TenderRecord;
+  tab: TenderTab;
   onChanged: (record: TenderRecord) => void;
 };
 
@@ -31,6 +35,7 @@ export function TenderWorkflowPanel({
   locale,
   role,
   record,
+  tab,
   onChanged,
 }: Props) {
   if (role === "carrier") {
@@ -41,6 +46,7 @@ export function TenderWorkflowPanel({
       locale={locale}
       role={role}
       record={record}
+      tab={tab}
       onChanged={onChanged}
     />
   );
@@ -127,6 +133,7 @@ function CarrierBidPanel({
           className="button button-primary"
           type="button"
           disabled={busy}
+          title={copy.submitBidHint}
           onClick={() => void submitBid()}
         >
           {busy ? copy.working : copy.submitForApproval}
@@ -139,17 +146,7 @@ function CarrierBidPanel({
   );
 }
 
-function StaffWorkflowPanel({
-  locale,
-  role,
-  record,
-  onChanged,
-}: {
-  locale: Locale;
-  role: UserRole;
-  record: TenderRecord;
-  onChanged: (record: TenderRecord) => void;
-}) {
+function StaffWorkflowPanel({ locale, role, record, tab, onChanged }: Props) {
   const copy = getCopy(locale);
   const isSea = record.tender.transportMode === "sea";
   const [busy, setBusy] = useState(false);
@@ -165,17 +162,21 @@ function StaffWorkflowPanel({
       .catch(() => undefined);
   }, []);
 
-  async function transition(action: "open" | "close") {
+  // An administrator may go to any status; consultants only open and close.
+  async function move(target: TenderTarget) {
+    const viaStatus = role === "master";
+    const path = viaStatus ? "status" : target === "open" ? "open" : "close";
     setBusy(true);
     try {
       const next = await postJson<TenderRecord>(
-        `/api/tenders/${record.tender.id}/${action}`,
-        {
-          ifMatch: record.etag,
-        },
+        `/api/tenders/${record.tender.id}/${path}`,
+        viaStatus
+          ? { status: target, ifMatch: record.etag }
+          : { ifMatch: record.etag },
       );
       onChanged(next);
-      if (action === "open" && !isSea) {
+      setMessage("");
+      if (target === "open" && !isSea) {
         await bindTemplates(
           record.tender.id,
           next.tender.invitedCarrierCompanyIds,
@@ -215,82 +216,44 @@ function StaffWorkflowPanel({
     }
   }
 
+  if (tab === "bids") {
+    return (
+      <BidsTab
+        locale={locale}
+        role={role}
+        record={record}
+        carriers={carriers}
+        onChanged={onChanged}
+      />
+    );
+  }
   return (
     <>
-      <section
-        className="white-card tender-workflow-card"
-        aria-labelledby="tender-workflow-title"
-      >
-        <h2 id="tender-workflow-title">{copy.tenders}</h2>
-        {isSea ? (
-          <SeaTemplateSheet
-            locale={locale}
-            tenderId={record.tender.id}
-            userRole={role}
-            status={record.tender.status}
-          />
-        ) : null}
-        {record.tender.status === "draft" ? (
-          <button
-            className="button button-primary"
-            type="button"
-            disabled={busy}
-            onClick={() => void transition("open")}
-          >
-            {copy.openTender}
-          </button>
-        ) : null}
-        {record.tender.status === "open" ? (
-          <button
-            className="button button-primary"
-            type="button"
-            disabled={busy}
-            onClick={() => void transition("close")}
-          >
-            {copy.closeTender}
-          </button>
-        ) : null}
-        {record.tender.status === "closed" ||
-        record.tender.status === "awarded" ? (
-          isSea ? (
-            <SeaComparison
+      {isSea || message ? (
+        <section
+          className="white-card tender-workflow-card"
+          aria-labelledby="tender-workflow-title"
+        >
+          <h2 id="tender-workflow-title">{copy.tenders}</h2>
+          {isSea ? (
+            <SeaTemplateSheet
               locale={locale}
-              record={record}
-              onChanged={onChanged}
+              tenderId={record.tender.id}
+              userRole={role}
+              status={record.tender.status}
             />
-          ) : (
-            <TenderComparison
-              locale={locale}
-              record={record}
-              onChanged={onChanged}
-            />
-          )
-        ) : null}
-        {message ? <p role="status">{message}</p> : null}
-      </section>
-      {!isSea &&
-      (record.tender.status === "open" || record.tender.status === "closed") ? (
-        <ShipmentBasisPanel
-          locale={locale}
-          tenderId={record.tender.id}
-          role={role}
-        />
+          ) : null}
+          {message ? <p role="status">{message}</p> : null}
+        </section>
       ) : null}
-      {!isSea &&
-      (record.tender.status === "open" || record.tender.status === "closed") ? (
-        <BidStatusPanel
-          locale={locale}
-          record={record}
-          carrierNames={Object.fromEntries(
-            carriers.map((carrier) => [carrier.organisationId, carrier.name]),
-          )}
-        />
-      ) : null}
-      {role === "master" &&
-      (record.tender.status === "closed" ||
-        record.tender.status === "awarded") ? (
-        <FeedbackEmailPanel locale={locale} record={record} />
-      ) : null}
+      <StatusGuide
+        copy={copy}
+        locale={locale}
+        role={role}
+        tender={record.tender}
+        busy={busy}
+        onMove={(target) => void move(target)}
+      />
       {record.tender.status === "draft" || record.tender.status === "open" ? (
         <InvitationPanel
           copy={copy}
@@ -300,6 +263,54 @@ function StaffWorkflowPanel({
           onInvite={invite}
           busy={busy}
         />
+      ) : null}
+      {!isSea &&
+      (record.tender.status === "open" || record.tender.status === "closed") ? (
+        <ShipmentBasisPanel
+          locale={locale}
+          tenderId={record.tender.id}
+          role={role}
+        />
+      ) : null}
+    </>
+  );
+}
+
+// Staff look at what the carriers sent in here: status, the comparison, the award and the e-mail.
+function BidsTab({
+  locale,
+  role,
+  record,
+  carriers,
+  onChanged,
+}: Omit<Props, "tab"> & { carriers: CarrierOption[] }) {
+  const copy = getCopy(locale);
+  const { status, transportMode } = record.tender;
+  const isSea = transportMode === "sea";
+  const decided = status === "closed" || status === "awarded";
+  const Comparison = isSea ? SeaComparison : TenderComparison;
+  return (
+    <>
+      {isSea ? null : (
+        <BidStatusPanel
+          locale={locale}
+          record={record}
+          carrierNames={Object.fromEntries(
+            carriers.map((carrier) => [carrier.organisationId, carrier.name]),
+          )}
+        />
+      )}
+      {decided ? (
+        <section className="white-card tender-workflow-card">
+          <Comparison locale={locale} record={record} onChanged={onChanged} />
+        </section>
+      ) : (
+        <p className="inline-note" role="status">
+          {copy.bidsSealedNote}
+        </p>
+      )}
+      {role === "master" && decided ? (
+        <FeedbackEmailPanel locale={locale} record={record} />
       ) : null}
     </>
   );
@@ -462,9 +473,10 @@ function InvitationPanel({
         className="button button-secondary"
         type="button"
         disabled={busy || carriers.length === 0}
+        title={copy.saveCarriersHint}
         onClick={onInvite}
       >
-        {copy.saveChanges}
+        {copy.saveCarriers}
       </button>
     </section>
   );

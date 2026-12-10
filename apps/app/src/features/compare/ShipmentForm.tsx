@@ -1,14 +1,17 @@
 import type { PriceShipment } from "@freight-desk/shared";
 import { useState } from "react";
 import { ActionBar, Field } from "../../components/OperationalUI";
-import type { Copy } from "../../i18n";
+import type { Copy, Locale } from "../../i18n";
+import { countryOptions } from "../tenders/sea/seaHelpers";
 import type { ComparisonCurrency } from "./compareApi";
 
 type InputChange = { currentTarget: HTMLInputElement };
 export type ComparisonMeasurement = "kg" | "pallet" | "ldm" | "cbm";
 export type ComparisonFields = {
   origin: string;
+  originCountry: string;
   destination: string;
+  destinationCountry: string;
   date: string;
   measurement: ComparisonMeasurement;
   quantity: string;
@@ -29,6 +32,8 @@ export function shipmentOf(fields: ComparisonFields): PriceShipment {
   return {
     originPostcode: fields.origin.trim() || null,
     destinationPostcode: fields.destination.trim() || null,
+    originCountry: fields.originCountry,
+    destinationCountry: fields.destinationCountry,
     date: fields.date,
     weightKg: fields.measurement === "kg" ? quantity : null,
     pallets: fields.measurement === "pallet" ? quantity : null,
@@ -39,14 +44,22 @@ export function shipmentOf(fields: ComparisonFields): PriceShipment {
 
 type ShipmentFormProps = {
   copy: Copy;
+  locale: Locale;
   busy: boolean;
   onCompare: (shipment: PriceShipment, currency: ComparisonCurrency) => void;
 };
 
-export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
+export function ShipmentForm({
+  copy,
+  locale,
+  busy,
+  onCompare,
+}: ShipmentFormProps) {
   const [fields, setFields] = useState<ComparisonFields>({
     origin: "",
+    originCountry: "DK",
     destination: "",
+    destinationCountry: "DK",
     date: today(),
     measurement: "kg",
     quantity: "",
@@ -70,6 +83,28 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
     </Field>
   );
 
+  const countries = countryOptions(locale);
+  const countryField = (
+    name: "originCountry" | "destinationCountry",
+    label: string,
+  ) => (
+    <Field label={label} htmlFor={`shipment-${name}`}>
+      <select
+        id={`shipment-${name}`}
+        value={fields[name]}
+        onChange={(event) =>
+          setFields({ ...fields, [name]: event.currentTarget.value })
+        }
+      >
+        {countries.map((country) => (
+          <option key={country.code} value={country.code}>
+            {country.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+
   return (
     <section
       className="white-card shipment-form"
@@ -77,7 +112,9 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
     >
       <h2>{copy.shipmentTitle}</h2>
       <div className="terms-grid">
+        {countryField("originCountry", copy.originCountry)}
         {field("origin", copy.originPostcode)}
+        {countryField("destinationCountry", copy.destinationCountry)}
         {field("destination", copy.destinationPostcode)}
         {field("date", copy.collectionDate, "date")}
         <Field label={copy.compareMeasurement} htmlFor="shipment-measurement">
@@ -138,6 +175,7 @@ export function ShipmentForm({ copy, busy, onCompare }: ShipmentFormProps) {
         </button>
       </ActionBar>
       <p className="inline-note">{copy.compareCurrencyHint}</p>
+      <p className="inline-note">{copy.compareScopeNote}</p>
     </section>
   );
 }

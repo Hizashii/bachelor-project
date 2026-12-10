@@ -14,6 +14,7 @@ export function useComparison(
   const [lines, setLines] = useState<OfferLine[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasRun, setHasRun] = useState(false);
 
   async function compare(
     shipment: PriceShipment,
@@ -45,9 +46,10 @@ export function useComparison(
         failure instanceof Error ? failure.message : "Something went wrong.",
       );
     } finally {
+      setHasRun(true);
       setBusy(false);
     }
   }
 
-  return { lines, busy, error, compare };
+  return { lines, busy, error, hasRun, compare };
 }

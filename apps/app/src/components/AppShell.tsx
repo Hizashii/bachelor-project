@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from "react-router";
 import type { SafeUserProfile } from "../auth/auth";
 import type { Locale } from "../i18n";
 import { getCopy, roleLabel } from "../i18n";
+import { GlobalSearch } from "./GlobalSearch";
 
 type AppShellProps = {
   locale: Locale;
@@ -36,6 +37,7 @@ export function AppShell({
           Slinkert &amp; Aarøe
         </NavLink>
         <PrimaryNav copy={copy} role={user.role} />
+        {user.role === "carrier" ? null : <GlobalSearch copy={copy} />}
         <fieldset className="language-switch">
           <legend className="sr-only">{copy.language}</legend>
           <button

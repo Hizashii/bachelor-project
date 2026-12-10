@@ -3,6 +3,7 @@
 
 import type { Locale } from "../../i18n";
 import { getCopy } from "../../i18n";
+import { StaffBidUpload } from "./StaffBidUpload";
 import type { TenderRecord } from "./tenderTypes";
 import { useBidStatus } from "./useBidStatus";
 
@@ -57,6 +58,14 @@ export function BidStatusPanel({ locale, record, carrierNames }: Props) {
                   ? `${copy.bidSubmitted} v${bid.versionNumber} · ${time(bid.submittedAtUtc)}`
                   : copy.bidNotSubmitted}
               </span>
+              {record.tender.status === "open" ? (
+                <StaffBidUpload
+                  copy={copy}
+                  tenderId={record.tender.id}
+                  carrierId={id}
+                  carrierName={carrierNames[id] ?? id}
+                />
+              ) : null}
             </li>
           );
         })}

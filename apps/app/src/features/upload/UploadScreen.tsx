@@ -1,8 +1,11 @@
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 import { ActionBar, PageHeader } from "../../components/OperationalUI";
 import { type Copy, getCopy, type Locale } from "../../i18n";
+import { FileTenderForm } from "./FileTenderForm";
 import { FailedPanel, ProgressPanel, ResultPanel } from "./JobPanels";
 import { MappingTable } from "./MappingTable";
+import { PriceSheetForm } from "./PriceSheetForm";
+import { type UploadType, UploadTypePicker } from "./UploadTypes";
 import { useImportJob } from "./useImportJob";
 import { useImportSession } from "./useImportSession";
 import "../operational.css";
@@ -17,6 +20,7 @@ const PREVIEW_ROWS_SHOWN = 8;
 
 export function UploadScreen({ locale }: { locale: Locale }): ReactElement {
   const copy = getCopy(locale);
+  const [type, setType] = useState<UploadType>("shipments");
   const session = useImportSession();
   const flow = useImportJob(session.sessionId, session.mapping);
   const state = flow.job?.state;
@@ -31,9 +35,13 @@ export function UploadScreen({ locale }: { locale: Locale }): ReactElement {
         </p>
       ) : null}
       {session.inspection ? null : (
+        <UploadTypePicker copy={copy} selected={type} onSelect={setType} />
+      )}
+      {session.inspection ? null : <TypeForm copy={copy} type={type} />}
+      {session.inspection || type !== "shipments" ? null : (
         <FileChooser copy={copy} busy={session.busy} onFile={session.open} />
       )}
-      {session.inspection ? null : (
+      {session.inspection || type !== "shipments" ? null : (
         <DraftList copy={copy} library={session.library} />
       )}
       {session.inspection && !flow.job ? (
@@ -61,6 +69,12 @@ export function UploadScreen({ locale }: { locale: Locale }): ReactElement {
       ) : null}
     </div>
   );
+}
+
+function TypeForm({ copy, type }: { copy: Copy; type: UploadType }) {
+  if (type === "shipments") return null;
+  if (type === "prices") return <PriceSheetForm copy={copy} />;
+  return <FileTenderForm copy={copy} kind={type} key={type} />;
 }
 
 function FileChooser({

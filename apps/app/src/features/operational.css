@@ -1551,3 +1551,137 @@
   justify-self: start;
   width: fit-content;
 }
+
+.upload-types {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  border: 0;
+  padding: 0;
+}
+
+.upload-types legend {
+  margin-bottom: var(--space-3);
+  font-weight: 600;
+}
+
+.upload-type {
+  display: grid;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.upload-type.selected {
+  border-color: var(--color-gold, #b58a3a);
+}
+
+.upload-type-text {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+button.tender-tab {
+  background: none;
+  border-top: 0;
+  border-right: 0;
+  border-left: 0;
+  color: var(--color-muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  margin-right: var(--space-4);
+}
+
+button.tender-tab.active {
+  border-bottom-color: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.upload-type input {
+  height: 1rem;
+  justify-self: start;
+  width: 1rem;
+}
+
+.status-chip {
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+}
+
+.status-draft,
+.status-archived {
+  background: #e9ecef;
+  color: #3d4852;
+}
+
+.status-open {
+  background: #dcf3e3;
+  color: #14602f;
+}
+
+.status-closed {
+  background: #ffefc9;
+  color: #7a4f00;
+}
+
+.status-awarded {
+  background: #dce8fb;
+  color: #1c4b8c;
+}
+
+.status-guide {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.status-now,
+.status-list li {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.status-list {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.status-list li {
+  border-radius: 8px;
+  color: var(--color-muted);
+  padding: var(--space-2) var(--space-3);
+}
+
+.status-list li.current {
+  background: #f5f3ef;
+  color: var(--color-ink);
+}
+
+.upload-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.excel-file {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.excel-file-name {
+  color: var(--color-muted);
+}

@@ -27,6 +27,7 @@ export function CompareOffers({ locale }: CompareOffersProps) {
       />
       <ShipmentForm
         copy={copy}
+        locale={locale}
         busy={comparison.busy}
         onCompare={comparison.compare}
       />
@@ -56,6 +57,11 @@ export function CompareOffers({ locale }: CompareOffersProps) {
             </div>
           ) : null}
         </>
+      ) : null}
+      {comparison.hasRun && comparison.lines.length === 0 ? (
+        <p className="inline-note" role="status">
+          {copy.compareNoCarriers}
+        </p>
       ) : null}
       <ComparisonNotes copy={copy} />
     </div>
@@ -104,6 +110,17 @@ function ComparisonNotes({ copy }: { copy: Copy }) {
       <section className="white-card calculation-card">
         <h3>{copy.calculationTitle}</h3>
         <p>{copy.calculationText}</p>
+      </section>
+      <section className="white-card calculation-card">
+        <h3>{copy.compareOpenTitle}</h3>
+        <p>{copy.compareOpenToday}</p>
+        <p>{copy.compareOpenGuess}</p>
+        <ul>
+          <li>{copy.compareOpenQuestionOne}</li>
+          <li>{copy.compareOpenQuestionTwo}</li>
+          <li>{copy.compareOpenQuestionThree}</li>
+          <li>{copy.compareOpenQuestionFour}</li>
+        </ul>
       </section>
     </div>
   );

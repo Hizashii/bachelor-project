@@ -14,6 +14,7 @@ const failureText: Record<PriceFailure, keyof Copy> = {
   outside_dates: "calcOutside_dates",
   missing_postcode: "calcMissing_postcode",
   origin_not_covered: "calcOrigin_not_covered",
+  country_not_covered: "calcCountry_not_covered",
   no_zone: "calcNo_zone",
   missing_quantity: "calcMissing_quantity",
   restriction_exceeded: "calcRestriction_exceeded",
