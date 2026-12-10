@@ -113,7 +113,7 @@ function chargeKey(header: string): ChargeKey | null {
   }
   if (name.startsWith("b/l")) return "blFee";
   if (name.startsWith("customs")) return "customs";
-  if (name.startsWith("deliverytok")) {
+  if (name.startsWith("deliveryto")) {
     return name.includes("percbm") ? "deliveryPerCbm" : "deliveryPerContainer";
   }
   return null;

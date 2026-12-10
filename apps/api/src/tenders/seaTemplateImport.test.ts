@@ -95,6 +95,18 @@ describe("sea template import", () => {
     });
   });
 
+  it("reads the delivery charges whatever city the header names", async () => {
+    const book = await template((sheet) => {
+      sheet.getCell(14, 18).value = "Delivery to Odense(Per cbm) ";
+      sheet.getCell(14, 19).value = "Delivery to Odense (Per container) ";
+      sheet.getCell("R15").value = 42;
+      sheet.getCell("S15").value = 900;
+    });
+    const parsed = await parseSeaTemplate(book);
+    expect(parsed.rows[0]?.charges.deliveryPerCbm).toBe(4200);
+    expect(parsed.rows[0]?.charges.deliveryPerContainer).toBe(90000);
+  });
+
   it("reads a large file with several countries, each row keeping its own country", async () => {
     const parsed = await parseSeaTemplate(
       await template((sheet) => {
