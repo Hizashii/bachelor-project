@@ -82,7 +82,7 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
   await page.getByLabel("Valuta").selectOption("DKK");
   await page.getByLabel("Måleenhed").selectOption("LDM");
   await page.getByLabel("Transporttype").selectOption("sea");
-  await page.getByRole("button", { name: "Gem kladde" }).click();
+  await page.getByRole("button", { name: "Opret udbud" }).click();
 
   await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
   await expect(
@@ -109,9 +109,9 @@ test("staff creates, refreshes and edits a tender draft", async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel("By / havn").first()).toHaveValue("Shanghai");
 
-  await page.getByRole("link", { name: "Rediger kladde" }).click();
+  await page.getByRole("link", { name: "Rediger udbud" }).click();
   await page.getByLabel("Navn på udbud").fill("Jylland 2027 opdateret");
-  await page.getByRole("button", { name: "Gem kladde" }).click();
+  await page.getByRole("button", { name: "Gem ændringer" }).click();
   await expect(
     page.getByRole("heading", { name: "Jylland 2027 opdateret" }),
   ).toBeVisible();
@@ -262,6 +262,204 @@ test("compare: shows the calculated price and marks reliability as not available
   await expect(page.getByText(/%/)).toHaveCount(0);
 });
 
+test("compare: a shipment to another country is not priced from Danish zones", async ({
+  page,
+}) => {
+  await page.goto("/compare");
+  await page.getByLabel("Til land").selectOption("SE");
+  await page.getByLabel("Fra postnummer").fill("8300");
+  await page.getByLabel("Til postnummer").fill("2680");
+  await page.getByLabel("Vægt (kg)").fill("250");
+  await page.getByRole("button", { name: "Sammenlign priser" }).click();
+
+  await expect(
+    page.getByText("Transportørens tarif dækker ikke det valgte land.").first(),
+  ).toBeVisible();
+  await expect(page.getByText("500,00 DKK")).toHaveCount(0);
+});
+
+const XLSX_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+test("upload: a sea import Excel creates the tender with its ports", async ({
+  page,
+}) => {
+  await page.goto("/upload");
+  await expect(page.getByLabel("Forsendelsesliste")).toBeChecked();
+  await expect(page.locator("#shipment-file")).toHaveCount(1);
+
+  await page.getByLabel("Nyt søfragt-udbud (import)").check();
+  await expect(page.locator("#shipment-file")).toHaveCount(0);
+  await page.getByLabel("Vælg Excel-fil (.xlsx)").setInputFiles({
+    name: "Sea import China 2027.xlsx",
+    mimeType: XLSX_TYPE,
+    buffer: await buildSeaTemplate([
+      { city: "Shanghai", cells: { D: 5 } },
+      { city: "Ningbo-Zhoushan", cells: { D: 2 } },
+    ]),
+  });
+  await expect(page.getByLabel(/^Udbuddets titel/)).toHaveValue(
+    "Sea import China 2027",
+  );
+  await page.getByRole("button", { name: "Opret udbud fra Excel" }).click();
+
+  await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
+  await expect(
+    page.getByRole("heading", { name: "Sea import China 2027" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("By / havn").first()).toHaveValue("Shanghai");
+});
+
+test("upload: a basis Excel creates an express tender with its shipment rows", async ({
+  page,
+}) => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("DK-SE");
+  sheet.getCell("B14").value = "0-1 kg";
+  sheet.getCell("E14").value = 250;
+  sheet.getCell("J14").value = 0.25;
+
+  await page.goto("/upload");
+  await page.getByLabel("Nyt express-udbud").check();
+  await page.getByLabel("Vælg Excel-fil (.xlsx)").setInputFiles({
+    name: "Express basis 2027.xlsx",
+    mimeType: XLSX_TYPE,
+    buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
+  });
+  await page.getByRole("button", { name: "Opret udbud fra Excel" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Express basis 2027" }),
+  ).toBeVisible();
+  await expect(page.getByText("Express", { exact: true })).toBeVisible();
+});
+
+test("upload: staff put a carrier's price sheet on an open tender", async ({
+  page,
+}) => {
+  await createOpenTender(page, "Price sheet 2027");
+  await page.goto("/upload");
+  await page.getByLabel("Transportørens prisark").check();
+  await page
+    .getByRole("combobox", { name: "Åbent udbud" })
+    .selectOption({ label: "Price sheet 2027" });
+  await page.getByRole("combobox", { name: "Transportør" }).selectOption({
+    label: "Blue Fjord",
+  });
+  await page
+    .getByLabel("Vælg Excel-fil (.xlsx)")
+    .setInputFiles(`${decodeURIComponent(FIXTURES)}carrier-north-valid.xlsx`);
+  await page.getByRole("button", { name: "Upload prisark" }).click();
+  await expect(
+    page.getByText("Tilbuddet er uploadet for transportøren."),
+  ).toBeVisible();
+});
+
+test("an administrator can rename an open tender and move it to any status", async ({
+  page,
+}) => {
+  await createOpenTender(page, "Status 2027");
+  await expect(page.getByText("Det er åbent, fordi")).toBeVisible();
+
+  await page.getByRole("link", { name: "Rediger udbud" }).click();
+  await expect(page.getByLabel("Valuta")).toBeDisabled();
+  await page.getByLabel("Navn på udbud").fill("Status 2027 omdøbt");
+  await page.getByRole("button", { name: "Gem ændringer" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Status 2027 omdøbt" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Luk udbud" }).click();
+  await expect(page.getByText("Det er lukket, fordi")).toBeVisible();
+  await page.getByRole("button", { name: "Genåbn udbud" }).click();
+  await page.getByRole("button", { name: "Sæt tilbage til kladde" }).click();
+  await expect(page.getByText("Det er en kladde, fordi")).toBeVisible();
+  await page.getByRole("button", { name: "Åbn udbud" }).click();
+  await expect(page.getByRole("button", { name: "Luk udbud" })).toBeVisible();
+});
+
+test("staff find a tender by the name of an invited carrier from any page", async ({
+  page,
+}) => {
+  await createOpenTender(page, "Search target 2027");
+  await page.goto("/compare");
+  await page.getByLabel("Søg udbud eller transportør").fill("blue fj");
+  const hit = page.getByRole("link", { name: /Search target 2027/ });
+  await expect(hit).toContainText("Blue Fjord");
+  await hit.click();
+  await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
+  await expect(
+    page.getByRole("heading", { name: "Search target 2027" }),
+  ).toBeVisible();
+});
+
+test("a consultant can open and close a tender but not move it back", async ({
+  page,
+}) => {
+  await signInAs(page, "consultant@example.test");
+  await createOpenTender(page, "Consultant status 2027");
+  await page.getByRole("button", { name: "Luk udbud" }).click();
+  await expect(page.getByText("Det er lukket, fordi")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Genåbn udbud" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("button", { name: "Sæt tilbage til kladde" }),
+  ).toHaveCount(0);
+});
+
+test("a consultant creates a tender, invites carriers and opens it", async ({
+  page,
+}) => {
+  await signInAs(page, "consultant@example.test");
+  await createOpenTender(page, "Consultant 2027");
+  await openBidsTab(page);
+  await expect(page.getByText(/Priserne er lukkede/)).toBeVisible();
+  await expect(page.getByText("Ikke afsendt endnu")).toHaveCount(2);
+});
+
+test("admin uploads a carrier's prices, closes the tender and compares", async ({
+  page,
+}) => {
+  await createOpenTender(page, "Staff upload 2027");
+  await openBidsTab(page);
+  const row = page.locator(".bid-status-list li", { hasText: "Blue Fjord" });
+  await row
+    .getByLabel("Upload prisark Blue Fjord")
+    .setInputFiles(`${decodeURIComponent(FIXTURES)}carrier-north-valid.xlsx`);
+  await row
+    .getByRole("button", { name: "Upload prisark", exact: true })
+    .click();
+  await expect(
+    row.getByText("Tilbuddet er uploadet for transportøren."),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Overblik", exact: true }).click();
+  await saveBasis(page, "DE", "100");
+  await page.getByRole("button", { name: "Luk udbud" }).click();
+  await openBidsTab(page);
+  await page.getByRole("button", { name: "Sammenlign", exact: true }).click();
+  await expect(
+    page
+      .locator(".comparison-table")
+      .first()
+      .getByRole("row", { name: /Test Carrier North/ }),
+  ).toContainText("5500.00 DKK");
+
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download alle rækker (Excel)" })
+    .click();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(await (await download).path());
+  expect(workbook.getWorksheet("Carrier prices")?.getCell("A2").value).toBe(
+    "Test Carrier North",
+  );
+  expect(workbook.getWorksheet("Shipment basis")?.getCell("C2").value).toBe(
+    100,
+  );
+});
+
 async function createOpenTender(page: Page, name: string): Promise<string> {
   await page.goto("/tenders/new");
   await page.getByLabel("Navn på udbud").fill(name);
@@ -270,12 +468,12 @@ async function createOpenTender(page: Page, name: string): Promise<string> {
   await page.getByLabel("Valuta").selectOption("DKK");
   await page.getByLabel("Leveringstype").selectOption("express");
   await page.getByLabel("Måleenhed").selectOption("LDM");
-  await page.getByRole("button", { name: "Gem kladde" }).click();
+  await page.getByRole("button", { name: "Opret udbud" }).click();
   await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
   const tenderId = page.url().split("/").pop() ?? "";
   await page.getByLabel("Blue Fjord").check();
   await page.getByLabel("Second Haul").check();
-  await page.getByRole("button", { name: "Gem ændringer" }).click();
+  await page.getByRole("button", { name: "Gem transportører" }).click();
   await expect(page.getByText("Ændringer gemt")).toBeVisible();
   await page.getByRole("button", { name: "Åbn udbud" }).click();
   await expect(page.getByRole("button", { name: "Luk udbud" })).toBeVisible();
@@ -289,9 +487,13 @@ const FIXTURES = new URL(
 
 async function submitBid(page: Page, fileName: string) {
   await page
-    .getByLabel("Upload Excel")
+    .getByLabel("Vælg prisark (.xlsx)")
     .setInputFiles(decodeURIComponent(FIXTURES) + fileName);
-  await page.getByRole("button", { name: "Send til godkendelse" }).click();
+  await page.getByRole("button", { name: "Send tilbud" }).click();
+}
+
+async function openBidsTab(page: Page) {
+  await page.getByRole("button", { name: "Bud", exact: true }).click();
 }
 
 async function saveBasis(page: Page, country: string, shipments: string) {
@@ -330,6 +532,7 @@ test("tender lifecycle: carriers upload real workbooks, staff compare and export
   await page.getByRole("link", { name: "Lifecycle bid 2027" }).click();
   await saveBasis(page, "DE", "100");
   await page.getByRole("button", { name: "Luk udbud" }).click();
+  await openBidsTab(page);
   await page.getByRole("button", { name: "Sammenlign", exact: true }).click();
   const results = page.locator(".comparison-table").first();
   const north = results.getByRole("row", { name: /Test Carrier North/ });
@@ -462,13 +665,14 @@ test("carriers fill the express workbook in the app and staff compare the result
   for (const cell of await cells.all()) await cell.fill("10");
   await page.getByRole("button", { name: "Gem ændringer" }).click();
   await expect(page.getByText("Kladde gemt")).toBeVisible();
-  await page.getByRole("button", { name: "Send til godkendelse" }).click();
+  await page.getByRole("button", { name: "Send tilbud" }).click();
   await expect(page.getByText("Sendt til godkendelse.")).toBeVisible();
 
   await signInAs(page, "staff@example.test");
   await page.getByRole("link", { name: "Online pricing 2027" }).click();
   await saveBasis(page, "DE", "100");
   await page.getByRole("button", { name: "Luk udbud" }).click();
+  await openBidsTab(page);
   await page.getByRole("button", { name: "Sammenlign", exact: true }).click();
   await expect(
     page
@@ -483,6 +687,7 @@ test("staff see a carrier's bid after a reload, with no prices", async ({
   browser,
 }) => {
   await createOpenTender(page, "Live status 2027");
+  await openBidsTab(page);
   const status = page.getByRole("region", { name: "Tilbudsstatus" });
   await expect(status.getByText("Ikke afsendt endnu")).toHaveCount(2);
 
@@ -496,6 +701,7 @@ test("staff see a carrier's bid after a reload, with no prices", async ({
   await expect(carrierPage.getByText("Sendt til godkendelse.")).toBeVisible();
 
   await page.reload();
+  await openBidsTab(page);
   await expect(status.getByText(/Afsendt v1/)).toBeVisible();
   await expect(status.getByText("Ikke afsendt endnu")).toHaveCount(1);
   await expect(page.getByText("5500.00")).toHaveCount(0);
@@ -595,7 +801,7 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
   await page.getByLabel("Valuta").selectOption("DKK");
   await page.getByLabel("Måleenhed").selectOption("LDM");
   await page.getByLabel("Transporttype").selectOption("sea");
-  await page.getByRole("button", { name: "Gem kladde" }).click();
+  await page.getByRole("button", { name: "Opret udbud" }).click();
   await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
 
   await page.getByLabel("Valutakurs (DKK pr. USD)").fill("7,3");
@@ -618,7 +824,7 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
   await page.getByRole("button", { name: "Gem oprindelser" }).click();
   await expect(page.getByText("Gemt.")).toBeVisible();
   await page.getByLabel("Blue Fjord").check();
-  await page.getByRole("button", { name: "Gem ændringer" }).click();
+  await page.getByRole("button", { name: "Gem transportører" }).click();
   await expect(page.getByText("Ændringer gemt")).toBeVisible();
   await page.getByRole("button", { name: "Åbn udbud" }).click();
   await expect(page.getByRole("button", { name: "Luk udbud" })).toBeVisible();

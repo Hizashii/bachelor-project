@@ -50,6 +50,7 @@ const secondCarrier = await accounts.createCarrier(
 );
 for (const user of [
   { email: "staff@example.test", role: "master" as const },
+  { email: "consultant@example.test", role: "consultant" as const },
   {
     email: "dana@bluefjord.test",
     role: "carrier" as const,
