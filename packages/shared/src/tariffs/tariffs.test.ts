@@ -221,6 +221,12 @@ describe("price failures", () => {
     expect(total(tariff, { date: "2025-12-31" })).toBe("outside_dates");
     expect(total(tariff, { destinationPostcode: "2700" })).toBe("no_zone");
     expect(total(tariff, { weightKg: null })).toBe("missing_quantity");
+    expect(total(tariff, { destinationCountry: "SE" })).toBe(
+      "country_not_covered",
+    );
+    expect(total(tariff, { destinationCountry: "DK" })).not.toBe(
+      "country_not_covered",
+    );
     expect(total(makeTariff("per_100kg", { rates: [] }))).toBe("missing_rate");
     expect(
       total(

@@ -58,6 +58,38 @@ async function setup() {
   return { tenders, bids, tenderId: created.tender.id };
 }
 
+describe("staff upload for a carrier", () => {
+  it("stores the bid under the carrier and refuses carriers and strangers", async () => {
+    const { tenders, bids, tenderId } = await setup();
+    await tenders.open(staff, tenderId, "2");
+
+    const bid = await bids.submitForCarrier(
+      staff,
+      tenderId,
+      carrier.organisationId,
+      await priceWorkbook(),
+    );
+    expect(bid.carrierCompanyId).toBe(carrier.organisationId);
+    expect(bid.createdByUserId).toBe(staff.userId);
+    await expect(
+      bids.submitForCarrier(
+        carrier,
+        tenderId,
+        carrier.organisationId,
+        await priceWorkbook(),
+      ),
+    ).rejects.toThrow("Only staff");
+    await expect(
+      bids.submitForCarrier(
+        staff,
+        tenderId,
+        "not-invited",
+        await priceWorkbook(),
+      ),
+    ).rejects.toThrow("not invited");
+  });
+});
+
 describe("carrier bid workflow", () => {
   it("compares bids on a shipment basis and lets staff award the winner", async () => {
     const { tenders, bids, tenderId } = await setup();

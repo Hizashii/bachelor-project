@@ -82,6 +82,29 @@ export class BidService {
     return this.submitTemplate(context, tenderId, template);
   }
 
+  // Staff may upload a carrier's workbook for it. The bid is stored under that carrier,
+  // and the staff member stays the author.
+  async submitForCarrier(
+    context: AccessContext,
+    tenderId: string,
+    carrierCompanyId: string,
+    workbook: PriceTemplateWorkbookInput,
+  ): Promise<BidVersion> {
+    if (context.role === "carrier") {
+      throw new BidAccessError("Only staff can upload for a carrier.");
+    }
+    const { tender } = await this.deps.tenders.get(context, tenderId);
+    if (!tender.invitedCarrierCompanyIds.includes(carrierCompanyId)) {
+      throw new BidAccessError("That carrier is not invited.");
+    }
+    const asCarrier: AccessContext = {
+      userId: context.userId,
+      organisationId: carrierCompanyId,
+      role: "carrier",
+    };
+    return this.submit(asCarrier, tenderId, workbook);
+  }
+
   async submitTemplate(
     context: AccessContext,
     tenderId: string,

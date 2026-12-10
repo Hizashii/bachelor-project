@@ -22,6 +22,9 @@ import { findZone, postcodeInRanges } from "./zones.ts";
 export type PriceShipment = {
   originPostcode: string | null;
   destinationPostcode: string | null;
+  // Postcodes repeat between countries, so a country can be given with each one.
+  originCountry?: string | null;
+  destinationCountry?: string | null;
   // Collection date, "YYYY-MM-DD". Decides which tariff dates apply.
   date: string;
   weightKg: number | null;
@@ -35,6 +38,7 @@ export type BreakdownLine = { label: string; amountMinor: number };
 export type PriceFailure =
   | "outside_dates"
   | "missing_postcode"
+  | "country_not_covered"
   | "origin_not_covered"
   | "no_zone"
   | "missing_quantity"
@@ -122,6 +126,17 @@ export function calculatePrice(
   );
 }
 
+const DEFAULT_COUNTRY = "DK";
+
+function unservedCountry(
+  tariff: Tariff,
+  shipment: PriceShipment,
+): string | null {
+  const served = tariff.countryCode ?? DEFAULT_COUNTRY;
+  const given = [shipment.originCountry, shipment.destinationCountry];
+  return given.find((country) => country && country !== served) ?? null;
+}
+
 function checkEligibility(
   tariff: Tariff,
   shipment: PriceShipment,
@@ -140,6 +155,13 @@ function checkEligibility(
     return unpriced(
       "missing_postcode",
       "Origin and destination postcodes are required.",
+    );
+  }
+  const wrongCountry = unservedCountry(tariff, shipment);
+  if (wrongCountry) {
+    return unpriced(
+      "country_not_covered",
+      `This tariff covers ${tariff.countryCode ?? DEFAULT_COUNTRY}, not ${wrongCountry}.`,
     );
   }
   const { originRanges } = tariff.restrictions;

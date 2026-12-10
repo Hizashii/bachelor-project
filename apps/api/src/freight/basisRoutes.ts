@@ -34,6 +34,7 @@ export function registerBasisRoutes(
   registerBasisReadRoutes(app, deps, guarded);
   registerBasisSaveRoutes(app, deps, guarded);
   registerBasisImportRoute(app, deps, guarded);
+  registerBasisParseRoute(app, guarded);
   registerBasisCompareRoute(app, deps, guarded);
 }
 
@@ -89,6 +90,23 @@ function registerBasisImportRoute(
     guarded(async (context, request) => {
       if (!Buffer.isBuffer(request.body)) throw new z.ZodError([]);
       await deps.basis.get(context, idParams.parse(request.params).id);
+      return {
+        countries: await parseBasisWorkbook(
+          request.body as unknown as PriceTemplateWorkbookInput,
+        ),
+      };
+    }),
+  );
+}
+
+// Reads a shipment basis workbook before any tender exists; nothing is saved here.
+function registerBasisParseRoute(app: FastifyInstance, guarded: Guard): void {
+  app.post(
+    "/api/basis-template/parse",
+    guarded(async (context, request) => {
+      if (context.role === "carrier" || !Buffer.isBuffer(request.body)) {
+        throw new z.ZodError([]);
+      }
       return {
         countries: await parseBasisWorkbook(
           request.body as unknown as PriceTemplateWorkbookInput,

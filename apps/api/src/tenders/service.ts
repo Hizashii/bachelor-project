@@ -115,13 +115,14 @@ export class TenderService {
   ): Promise<SavedTender> {
     this.allow(context, "tender:edit");
     const current = await this.get(context, id);
-    if (current.tender.status !== "draft") {
-      throw new TenderStateError("Only a draft can be edited.");
+    if (!["draft", "open", "closed"].includes(current.tender.status)) {
+      throw new TenderStateError("An awarded tender cannot be edited.");
     }
     if (ifMatch !== current.etag) {
       throw new StorageError("conflict", "Reload before saving again.");
     }
     const draft = tenderDraftInputSchema.parse(input);
+    assertStructureUnchanged(current.tender, draft);
     const tender = mergeDraft(current.tender, draft);
     const file = await this.write(context, tender);
     return { tender, etag: String(tender.revision), fileId: file.id };
@@ -145,6 +146,42 @@ export class TenderService {
     return this.transition(context, id, ifMatch, "open", "closed", {
       closedAtUtc: new Date().toISOString(),
     });
+  }
+
+  // An administrator may put a tender in draft, open or closed from any status. Moving
+  // it clears an award; bids that were already sent are kept.
+  async setStatus(
+    context: AccessContext,
+    id: string,
+    ifMatch: string,
+    status: "draft" | "open" | "closed",
+  ): Promise<SavedTender> {
+    if (context.role !== "master") {
+      throw new TenderAccessError(
+        "Only an administrator can change the status.",
+      );
+    }
+    const { tender, etag } = await this.get(context, id);
+    if (tender.status === status) {
+      throw new TenderStateError(`The tender is already ${status}.`);
+    }
+    if (ifMatch !== etag) {
+      throw new StorageError("conflict", "Reload before saving again.");
+    }
+    const now = new Date().toISOString();
+    const next: Tender = {
+      ...tender,
+      status,
+      openedAtUtc: status === "draft" ? null : (tender.openedAtUtc ?? now),
+      closedAtUtc: status === "closed" ? now : null,
+      awardedAtUtc: null,
+      awardedCarrierCompanyId: null,
+      awardReason: null,
+      revision: tender.revision + 1,
+      updatedAtUtc: now,
+    };
+    const file = await this.write(context, next);
+    return { tender: next, etag: String(next.revision), fileId: file.id };
   }
 
   // Picks the winning carrier of a closed tender. The caller checks the carrier has bid.
@@ -332,6 +369,23 @@ function buildDraft(
     awardReason: null,
     archivedAtUtc: null,
   };
+}
+
+// Once bids can exist, what they are priced in and for cannot change underneath them.
+function assertStructureUnchanged(
+  current: Tender,
+  input: TenderDraftInput,
+): void {
+  if (current.status === "draft") return;
+  const changed =
+    input.currency !== current.currency ||
+    (input.deliveryType ?? null) !== (current.deliveryType ?? null) ||
+    (input.transportMode ?? "road") !== (current.transportMode ?? "road");
+  if (changed) {
+    throw new TenderStateError(
+      "Currency, delivery type and transport mode are fixed once the tender is open.",
+    );
+  }
 }
 
 function mergeDraft(current: Tender, input: TenderDraftInput): Tender {

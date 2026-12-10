@@ -124,6 +124,11 @@ export const tariffSchema = z
     currency: z.string().regex(/^[A-Z]{3}$/),
     method: pricingMethodSchema,
     postcodeLength: z.number().int().min(1).max(5),
+    // The country the postcodes belong to. Tariffs without it are Danish.
+    countryCode: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
     effectiveFrom: isoDateSchema,
     effectiveTo: isoDateSchema.nullable(),
     zones: z.array(tariffZoneSchema).max(MAX_ZONES),

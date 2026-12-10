@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import type { Guard } from "../http/routeTypes.ts";
 import { buildComparisonPdf, buildResultWorkbook } from "../tenders/exports.ts";
+import { buildFullWorkbook } from "../tenders/fullExport.ts";
 import type { PriceTemplateWorkbookInput } from "../tenders/priceTemplateExcel.ts";
 import { readTemplateFile } from "../tenders/templateFiles.ts";
 import { comparisonFor } from "./basisRoutes.ts";
@@ -24,6 +25,7 @@ export function registerBidRoutes(
   guarded: Guard,
 ): void {
   registerBidSubmitRoute(app, deps, guarded);
+  registerStaffBidRoute(app, deps, guarded);
   registerSubmittedBidsRoute(app, deps, guarded);
 }
 
@@ -50,6 +52,28 @@ function registerBidSubmitRoute(
       return deps.bids.submit(
         context,
         idParams.parse(request.params).id,
+        request.body as unknown as PriceTemplateWorkbookInput,
+      );
+    }),
+  );
+}
+
+function registerStaffBidRoute(
+  app: FastifyInstance,
+  deps: TenderRouteDependencies,
+  guarded: Guard,
+): void {
+  app.post(
+    "/api/tenders/:id/bids/:carrierId",
+    guarded((context, request) => {
+      if (!Buffer.isBuffer(request.body)) throw new z.ZodError([]);
+      const params = idParams
+        .extend({ carrierId: z.string().min(1) })
+        .parse(request.params);
+      return deps.bids.submitForCarrier(
+        context,
+        params.id,
+        params.carrierId,
         request.body as unknown as PriceTemplateWorkbookInput,
       );
     }),
@@ -126,8 +150,30 @@ function registerExportRoutes(
   deps: TenderRouteDependencies,
   guarded: Guard,
 ): void {
+  registerFullExportRoute(app, deps, guarded);
   registerWorkbookExportRoute(app, deps, guarded);
   registerPdfExportRoute(app, deps, guarded);
+}
+
+function registerFullExportRoute(
+  app: FastifyInstance,
+  deps: TenderRouteDependencies,
+  guarded: Guard,
+): void {
+  app.get(
+    "/api/tenders/:id/export-all.xlsx",
+    guarded(async (context, request, reply) => {
+      const id = idParams.parse(request.params).id;
+      const bids = await deps.bids.listSubmitted(context, id);
+      const basis = await deps.basis.get(context, id);
+      return sendDownload(
+        reply,
+        await buildFullWorkbook(bids, basis),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        `tender-${id}-all-rows.xlsx`,
+      );
+    }),
+  );
 }
 
 function registerWorkbookExportRoute(

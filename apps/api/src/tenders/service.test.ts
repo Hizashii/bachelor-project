@@ -5,7 +5,11 @@ import { permissions } from "../auth/permissions.ts";
 import { Documents } from "../storage/documents.ts";
 import { StorageError } from "../storage/errors.ts";
 import { createMemoryStorage } from "../testing/memoryStorage.ts";
-import { TenderAccessError, TenderService } from "./service.ts";
+import {
+  TenderAccessError,
+  TenderService,
+  TenderStateError,
+} from "./service.ts";
 
 const staff: AccessContext = {
   userId: "11111111-1111-4111-8111-111111111111",
@@ -158,6 +162,61 @@ describe("tender workflow", () => {
     const closed = await tenders.close(staff, created.tender.id, opened.etag);
     expect(closed.tender.status).toBe("closed");
     expect(closed.tender.closedAtUtc).not.toBeNull();
+  });
+
+  it("lets the title change after opening but keeps currency and delivery type fixed", async () => {
+    const { tenders } = setup();
+    const created = await tenders.create(staff, input);
+    const opened = await tenders.open(staff, created.tender.id, created.etag);
+
+    const renamed = await tenders.updateDraft(
+      staff,
+      created.tender.id,
+      { ...input, name: "New title" },
+      opened.etag,
+    );
+    expect(renamed.tender.name).toBe("New title");
+    expect(renamed.tender.status).toBe("open");
+    await expect(
+      tenders.updateDraft(
+        staff,
+        created.tender.id,
+        { ...input, currency: "EUR" },
+        renamed.etag,
+      ),
+    ).rejects.toBeInstanceOf(TenderStateError);
+  });
+
+  it("lets only an administrator move a tender to any status", async () => {
+    const { tenders } = setup();
+    const admin: AccessContext = { ...staff, role: "master" };
+    const created = await tenders.create(staff, input);
+    const opened = await tenders.open(staff, created.tender.id, created.etag);
+    const closed = await tenders.close(staff, created.tender.id, opened.etag);
+
+    await expect(
+      tenders.setStatus(staff, created.tender.id, closed.etag, "open"),
+    ).rejects.toBeInstanceOf(TenderAccessError);
+    const reopened = await tenders.setStatus(
+      admin,
+      created.tender.id,
+      closed.etag,
+      "open",
+    );
+    expect(reopened.tender).toMatchObject({
+      status: "open",
+      closedAtUtc: null,
+    });
+    const draft = await tenders.setStatus(
+      admin,
+      created.tender.id,
+      reopened.etag,
+      "draft",
+    );
+    expect(draft.tender).toMatchObject({ status: "draft", openedAtUtc: null });
+    await expect(
+      tenders.setStatus(admin, created.tender.id, draft.etag, "draft"),
+    ).rejects.toBeInstanceOf(TenderStateError);
   });
 
   it("adds invited carriers without exposing other companies", async () => {

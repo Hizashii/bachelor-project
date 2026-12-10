@@ -49,6 +49,7 @@ export function registerTenderRoutes(
   registerTenderCreateAndEditRoutes(app, deps, guarded);
   registerTenderOpenRoute(app, deps, guarded);
   registerTenderCloseRoute(app, deps, guarded);
+  registerTenderStatusRoute(app, deps, guarded);
   registerInvitationRoute(app, deps, guarded);
   registerBidRoutes(app, deps, guarded);
   registerBasisRoutes(app, deps, guarded);
@@ -169,6 +170,42 @@ function registerTenderCloseRoute(
         await deps.seaBids.freezeRate(context, id);
       }
       return closed;
+    }),
+  );
+}
+
+const tenderStatusBody = z
+  .object({
+    status: z.enum(["draft", "open", "closed"]),
+    ifMatch: z.string().min(1),
+  })
+  .strict();
+
+function registerTenderStatusRoute(
+  app: FastifyInstance,
+  deps: TenderRouteDependencies,
+  guarded: Guard,
+): void {
+  app.post(
+    "/api/tenders/:id/status",
+    guarded(async (context, request) => {
+      const body = tenderStatusBody.parse(request.body);
+      const id = idParams.parse(request.params).id;
+      const current = await deps.tenders.get(context, id);
+      const isSea = current.tender.transportMode === "sea";
+      if (isSea && body.status === "open") {
+        await deps.seaBids.assertReadyToOpen(context, id);
+      }
+      const saved = await deps.tenders.setStatus(
+        context,
+        id,
+        body.ifMatch,
+        body.status,
+      );
+      if (isSea && body.status === "closed") {
+        await deps.seaBids.freezeRate(context, id);
+      }
+      return saved;
     }),
   );
 }

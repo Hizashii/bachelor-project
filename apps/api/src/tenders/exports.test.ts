@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import type { TenderComparison } from "./bidService.ts";
 import { buildComparisonPdf, buildResultWorkbook } from "./exports.ts";
+import { buildFullWorkbook } from "./fullExport.ts";
 import { readTemplateFile } from "./templateFiles.ts";
 
 const comparison: TenderComparison = {
@@ -46,5 +47,66 @@ describe("tender exports", () => {
     const pdf = await buildComparisonPdf(comparison);
 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
+  it("writes every carrier row, fee and basis row into one editable workbook", async () => {
+    const bid = {
+      carrierCompanyId: "22222222-2222-4222-8222-222222222222",
+      versionNumber: 2,
+      priceTemplate: {
+        vendorName: "Carrier A",
+        currency: "DKK",
+        countries: [
+          {
+            countryCode: "DE",
+            bands: [
+              {
+                label: "0-1 kg",
+                fromKg: 0,
+                toKg: 1,
+                economyMinor: 1050,
+                expressMinor: 2100,
+                pickupMinor: null,
+              },
+            ],
+            additionalFees: [{ name: "Fuel", amountMinor: 500 }],
+          },
+        ],
+      },
+    };
+    const basis = {
+      tenderId: comparison.tenderId,
+      revision: 1,
+      updatedAtUtc: "2026-01-01T00:00:00Z",
+      countries: [],
+      rawShipments: [
+        {
+          id: "r1",
+          countryCode: "DE",
+          label: "0-1 kg",
+          numberOfShipments: 40,
+          economyShareBasisPoints: 2500,
+        },
+      ],
+    };
+    const file = await buildFullWorkbook([bid as never], basis);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(file as never);
+
+    expect(workbook.getWorksheet("Carrier prices")?.getRow(2).values).toEqual([
+      undefined,
+      "Carrier A",
+      2,
+      "DE",
+      "0-1 kg",
+      10.5,
+      21,
+    ]);
+    expect(workbook.getWorksheet("Additional fees")?.getCell("D2").value).toBe(
+      5,
+    );
+    expect(workbook.getWorksheet("Shipment basis")?.getCell("D2").value).toBe(
+      25,
+    );
   });
 });

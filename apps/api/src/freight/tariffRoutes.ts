@@ -26,6 +26,16 @@ const shipmentSchema = z
   .object({
     originPostcode: z.string().nullable(),
     destinationPostcode: z.string().nullable(),
+    originCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
+    destinationCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     weightKg: z.number().nonnegative().max(MAX_QUANTITY).nullable(),
     pallets: z.number().nonnegative().max(MAX_QUANTITY).nullable(),
