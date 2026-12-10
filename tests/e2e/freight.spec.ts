@@ -393,6 +393,36 @@ test("staff find a tender by the name of an invited carrier from any page", asyn
   ).toBeVisible();
 });
 
+test("inviting carriers lists who is invited, who is not, and explains what happens", async ({
+  page,
+}) => {
+  await page.goto("/tenders/new");
+  await page.getByLabel("Navn på udbud").fill("Invite lists 2027");
+  await page.getByLabel("Kundereference").fill("SA-INV-01");
+  await page.getByLabel("Visningstidszone").fill("Europe/Copenhagen");
+  await page.getByLabel("Valuta").selectOption("DKK");
+  await page.getByLabel("Leveringstype").selectOption("express");
+  await page.getByLabel("Måleenhed").selectOption("LDM");
+  await page.getByRole("button", { name: "Opret udbud" }).click();
+  await expect(page).toHaveURL(/\/tenders\/[0-9a-f-]+$/);
+
+  const panel = page.locator(".invitation-panel");
+  await expect(
+    panel.getByText("Ingen transportører er inviteret endnu."),
+  ).toBeVisible();
+  await expect(panel.getByText("Der sendes ingen e-mail.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Inviter valgte \(0\)/ }),
+  ).toBeDisabled();
+
+  await panel.getByLabel("Blue Fjord").check();
+  await page.getByRole("button", { name: "Inviter valgte (1)" }).click();
+  await expect(page.getByText("Transportørerne er inviteret.")).toBeVisible();
+  await expect(panel.locator(".invited-list")).toContainText("Blue Fjord");
+  await expect(panel.getByLabel("Blue Fjord")).toHaveCount(0);
+  await expect(panel.getByLabel("Second Haul")).toBeVisible();
+});
+
 test("a consultant can open and close a tender but not move it back", async ({
   page,
 }) => {
@@ -473,8 +503,8 @@ async function createOpenTender(page: Page, name: string): Promise<string> {
   const tenderId = page.url().split("/").pop() ?? "";
   await page.getByLabel("Blue Fjord").check();
   await page.getByLabel("Second Haul").check();
-  await page.getByRole("button", { name: "Gem transportører" }).click();
-  await expect(page.getByText("Ændringer gemt")).toBeVisible();
+  await page.getByRole("button", { name: /^Inviter valgte/ }).click();
+  await expect(page.getByText("Transportørerne er inviteret.")).toBeVisible();
   await page.getByRole("button", { name: "Åbn udbud" }).click();
   await expect(page.getByRole("button", { name: "Luk udbud" })).toBeVisible();
   return tenderId;
@@ -824,8 +854,8 @@ test("sea tender: S&A sets up the template and the carrier fills the price side"
   await page.getByRole("button", { name: "Gem oprindelser" }).click();
   await expect(page.getByText("Gemt.")).toBeVisible();
   await page.getByLabel("Blue Fjord").check();
-  await page.getByRole("button", { name: "Gem transportører" }).click();
-  await expect(page.getByText("Ændringer gemt")).toBeVisible();
+  await page.getByRole("button", { name: /^Inviter valgte/ }).click();
+  await expect(page.getByText("Transportørerne er inviteret.")).toBeVisible();
   await page.getByRole("button", { name: "Åbn udbud" }).click();
   await expect(page.getByRole("button", { name: "Luk udbud" })).toBeVisible();
 

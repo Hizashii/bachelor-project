@@ -1685,3 +1685,36 @@ button.tender-tab.active {
 .excel-file-name {
   color: var(--color-muted);
 }
+
+.invitation-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.invited-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.invited-list li {
+  background: #dcf3e3;
+  border-radius: 999px;
+  color: #14602f;
+  font-weight: 650;
+  padding: var(--space-1) var(--space-3);
+}
+
+.invite-explain {
+  background: #f5f3ef;
+  border-radius: 8px;
+  padding: var(--space-4);
+}
+
+.invite-explain ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}

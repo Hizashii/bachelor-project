@@ -80,6 +80,23 @@ const localeCopy = {
     reloadTender: "Genindlæs kladde",
     tenderOverview: "Overblik",
     tenderBidsTab: "Bud",
+    carriersInvitedTitle: "Allerede inviteret",
+    carriersInvitedNone: "Ingen transportører er inviteret endnu.",
+    carriersNotInvitedTitle: "Ikke inviteret endnu",
+    carriersAllInvited: "Alle transportører er inviteret.",
+    inviteSelected: "Inviter valgte ({n})",
+    inviteHint:
+      "Giver de valgte transportører adgang til dette udbud og dets prisskabelon.",
+    invitedDone: "Transportørerne er inviteret.",
+    inviteExplainTitle: "Hvad sker der, når du inviterer?",
+    inviteExplainAccess:
+      "Transportøren får adgang til dette udbud og dets prisskabelon med det samme. Der er ikke noget accepttrin.",
+    inviteExplainSee:
+      "Udbuddet vises under transportørens inviterede udbud, næste gang vedkommende logger ind. Priser kan først sendes, når udbuddet er åbent.",
+    inviteExplainMail:
+      "Der sendes ingen e-mail. Fortæl transportøren selv, at udbuddet er klar.",
+    inviteExplainFinal:
+      "En invitation kan ikke fortrydes her. Bed en administrator om hjælp, hvis nogen er inviteret ved en fejl.",
     searchLabel: "Søg udbud eller transportør",
     searchNoResults: "Ingen resultater",
     compareNoCarriers:
@@ -107,9 +124,6 @@ const localeCopy = {
     createTenderAction: "Opret udbud",
     tenderStructureLocked:
       "Valuta, leveringstype og transporttype kan ikke ændres, når udbuddet er åbnet. Navn, reference, tidszone og frist kan altid rettes.",
-    saveCarriers: "Gem transportører",
-    saveCarriersHint:
-      "Gemmer, hvilke transportører der er inviteret til udbuddet.",
     statusGuideTitle: "Status: hvad betyder den, og hvad kan jeg gøre?",
     statusDraftText:
       "Udbuddet gøres klar. Transportørerne kan endnu ikke sende priser.",
@@ -698,6 +712,23 @@ const localeCopy = {
     reloadTender: "Reload draft",
     tenderOverview: "Overview",
     tenderBidsTab: "Bids",
+    carriersInvitedTitle: "Already invited",
+    carriersInvitedNone: "No carriers are invited yet.",
+    carriersNotInvitedTitle: "Not invited yet",
+    carriersAllInvited: "All carriers are invited.",
+    inviteSelected: "Invite selected ({n})",
+    inviteHint:
+      "Gives the selected carriers access to this tender and its price template.",
+    invitedDone: "The carriers have been invited.",
+    inviteExplainTitle: "What happens when you invite?",
+    inviteExplainAccess:
+      "The carrier gets access to this tender and its price template straight away. There is no accept step.",
+    inviteExplainSee:
+      "The tender shows under the carrier's invited tenders the next time they log in. They can only send prices once the tender is open.",
+    inviteExplainMail:
+      "No e-mail is sent. Tell the carrier yourself that the tender is ready.",
+    inviteExplainFinal:
+      "An invitation cannot be undone here. Ask an administrator for help if someone was invited by mistake.",
     searchLabel: "Search tenders or carriers",
     searchNoResults: "No results",
     compareNoCarriers:
@@ -725,8 +756,6 @@ const localeCopy = {
     createTenderAction: "Create tender",
     tenderStructureLocked:
       "Currency, delivery type and transport mode cannot change once the tender is open. Name, reference, time zone and deadline can always be corrected.",
-    saveCarriers: "Save carriers",
-    saveCarriersHint: "Saves which carriers are invited to this tender.",
     statusGuideTitle: "Status: what it means and what you can do",
     statusDraftText:
       "The tender is being prepared. Carriers cannot send prices yet.",

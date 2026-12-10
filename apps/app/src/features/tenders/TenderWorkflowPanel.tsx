@@ -151,9 +151,7 @@ function StaffWorkflowPanel({ locale, role, record, tab, onChanged }: Props) {
   const isSea = record.tender.transportMode === "sea";
   const [busy, setBusy] = useState(false);
   const [carriers, setCarriers] = useState<CarrierOption[]>([]);
-  const [selected, setSelected] = useState<string[]>(
-    record.tender.invitedCarrierCompanyIds,
-  );
+  const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -197,17 +195,16 @@ function StaffWorkflowPanel({ locale, role, record, tab, onChanged }: Props) {
     try {
       const next = await postJson<TenderRecord>(
         `/api/tenders/${record.tender.id}/invitations`,
-        {
-          carrierCompanyIds: selected,
-          ifMatch: record.etag,
-        },
+        { carrierCompanyIds: selected, ifMatch: record.etag },
       );
       onChanged(next);
-      setMessage(copy.saved);
+      setSelected([]);
+      setMessage(copy.invitedDone);
       if (!isSea) {
-        await bindTemplates(record.tender.id, selected).catch(() =>
-          setMessage(copy.templatesNotAttached),
-        );
+        await bindTemplates(
+          record.tender.id,
+          next.tender.invitedCarrierCompanyIds,
+        ).catch(() => setMessage(copy.templatesNotAttached));
       }
     } catch {
       setMessage(copy.requestFailed);
@@ -258,6 +255,7 @@ function StaffWorkflowPanel({ locale, role, record, tab, onChanged }: Props) {
         <InvitationPanel
           copy={copy}
           carriers={carriers}
+          invited={record.tender.invitedCarrierCompanyIds}
           selected={selected}
           setSelected={setSelected}
           onInvite={invite}
@@ -428,6 +426,7 @@ function FeedbackEmailPanel({
 function InvitationPanel({
   copy,
   carriers,
+  invited,
   selected,
   setSelected,
   onInvite,
@@ -435,49 +434,78 @@ function InvitationPanel({
 }: {
   copy: Copy;
   carriers: CarrierOption[];
+  invited: string[];
   selected: string[];
   setSelected: (value: string[]) => void;
   onInvite: () => void;
   busy: boolean;
 }) {
+  const already = carriers.filter((c) => invited.includes(c.organisationId));
+  const waiting = carriers.filter((c) => !invited.includes(c.organisationId));
+  const toggle = (id: string, on: boolean) =>
+    setSelected(
+      on ? [...selected, id] : selected.filter((item) => item !== id),
+    );
   return (
     <section
-      className="white-card tender-workflow-card"
+      className="white-card tender-workflow-card invitation-panel"
       aria-labelledby="tender-carriers-title"
     >
       <h2 id="tender-carriers-title">{copy.carriers}</h2>
-      <button
-        className="button button-secondary"
-        type="button"
-        onClick={() => setSelected(carriers.map((c) => c.organisationId))}
-      >
-        {copy.selectAllCarriers}
-      </button>
-      {carriers.map((carrier) => (
-        <label key={carrier.organisationId}>
-          <input
-            type="checkbox"
-            checked={selected.includes(carrier.organisationId)}
-            onChange={(event) =>
-              setSelected(
-                event.target.checked
-                  ? [...selected, carrier.organisationId]
-                  : selected.filter((id) => id !== carrier.organisationId),
-              )
-            }
-          />
-          {carrier.name}
-        </label>
-      ))}
-      <button
-        className="button button-secondary"
-        type="button"
-        disabled={busy || carriers.length === 0}
-        title={copy.saveCarriersHint}
-        onClick={onInvite}
-      >
-        {copy.saveCarriers}
-      </button>
+      <h3>{copy.carriersInvitedTitle}</h3>
+      {already.length === 0 ? (
+        <p className="inline-note">{copy.carriersInvitedNone}</p>
+      ) : (
+        <ul className="invited-list">
+          {already.map((carrier) => (
+            <li key={carrier.organisationId}>{carrier.name}</li>
+          ))}
+        </ul>
+      )}
+      <h3>{copy.carriersNotInvitedTitle}</h3>
+      {waiting.length === 0 ? (
+        <p className="inline-note">{copy.carriersAllInvited}</p>
+      ) : (
+        <>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => setSelected(waiting.map((c) => c.organisationId))}
+          >
+            {copy.selectAllCarriers}
+          </button>
+          {waiting.map((carrier) => (
+            <label key={carrier.organisationId}>
+              <input
+                type="checkbox"
+                checked={selected.includes(carrier.organisationId)}
+                onChange={(event) =>
+                  toggle(carrier.organisationId, event.target.checked)
+                }
+              />
+              {carrier.name}
+            </label>
+          ))}
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={busy || selected.length === 0}
+            title={copy.inviteHint}
+            onClick={onInvite}
+          >
+            {copy.inviteSelected.replace("{n}", String(selected.length))}
+          </button>
+        </>
+      )}
+      <div className="invite-explain">
+        <h3>{copy.inviteExplainTitle}</h3>
+        <ul>
+          <li>{copy.inviteExplainAccess}</li>
+          <li>{copy.inviteExplainSee}</li>
+          <li>{copy.inviteExplainMail}</li>
+          <li>{copy.inviteExplainFinal}</li>
+        </ul>
+      </div>
     </section>
   );
 }
