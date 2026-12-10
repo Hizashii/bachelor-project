@@ -1,5 +1,11 @@
 import { NavLink } from "react-router";
+import { CountUp } from "./components/public/CountUp";
 import { IllustrativeOfferPreview } from "./components/public/IllustrativeOfferPreview";
+import {
+  formatDkk,
+  SAMPLE_OFFERS,
+  type SampleOffer,
+} from "./components/public/sampleOffers";
 import type { Locale } from "./i18n";
 import { getCopy } from "./i18n";
 
@@ -16,9 +22,9 @@ export function PublicLanding({ locale, onLocaleChange }: LandingProps) {
     <div className="min-h-screen overflow-hidden bg-freight-cream text-freight-ink">
       <Header copy={copy} locale={locale} onLocaleChange={onLocaleChange} />
       <main>
-        <Hero copy={copy} />
+        <Hero copy={copy} locale={locale} />
         <Proof copy={copy} />
-        <Solution copy={copy} />
+        <Solution copy={copy} locale={locale} />
         <Process copy={copy} />
         <Closing copy={copy} />
       </main>
@@ -126,7 +132,7 @@ function LanguageSwitch({
   );
 }
 
-function Hero({ copy }: { copy: Copy }) {
+function Hero({ copy, locale }: { copy: Copy; locale: Locale }) {
   return (
     <section className="relative overflow-hidden bg-freight-night px-5 pb-32 pt-16 text-white sm:px-8 sm:pt-20 lg:px-10 lg:pt-24">
       <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-2 lg:gap-16">
@@ -167,7 +173,7 @@ function Hero({ copy }: { copy: Copy }) {
             <CheckItem text={copy.publicHeroPointThree} />
           </div>
         </div>
-        <IllustrativeOfferPreview copy={copy} />
+        <IllustrativeOfferPreview copy={copy} locale={locale} />
       </div>
       <DottedPath />
     </section>
@@ -198,7 +204,7 @@ function ProofPoint({ text }: { text: string }) {
   );
 }
 
-function Solution({ copy }: { copy: Copy }) {
+function Solution({ copy, locale }: { copy: Copy; locale: Locale }) {
   return (
     <section
       className="bg-freight-cream px-5 py-24 sm:px-8 sm:py-32 lg:px-10"
@@ -211,7 +217,7 @@ function Solution({ copy }: { copy: Copy }) {
         <h2 className="max-w-6xl font-display text-[clamp(2.8rem,4.6vw,5rem)] leading-[0.96] tracking-[-0.05em]">
           {copy.publicSolutionTitle}
         </h2>
-        <SolutionVisual copy={copy} />
+        <SolutionVisual copy={copy} locale={locale} />
         <div className="mt-16 grid gap-8 sm:grid-cols-3">
           <Feature
             title={copy.publicFeatureOneTitle}
@@ -231,7 +237,7 @@ function Solution({ copy }: { copy: Copy }) {
   );
 }
 
-function SolutionVisual({ copy }: { copy: Copy }) {
+function SolutionVisual({ copy, locale }: { copy: Copy; locale: Locale }) {
   return (
     <div className="mt-20 grid items-center gap-7 lg:grid-cols-[1fr_auto_1fr]">
       <SpreadsheetVisual copy={copy} />
@@ -241,7 +247,7 @@ function SolutionVisual({ copy }: { copy: Copy }) {
       >
         <ArrowIcon />
       </span>
-      <ComparisonVisual copy={copy} />
+      <ComparisonVisual copy={copy} locale={locale} />
     </div>
   );
 }
@@ -268,8 +274,8 @@ function SpreadsheetVisual({ copy }: { copy: Copy }) {
         <span className="border-b border-freight-ink/10 bg-freight-cream p-2">
           C
         </span>
-        {[1, 2, 3, 4].map((row) => (
-          <SpreadsheetRow key={row} row={row} />
+        {SAMPLE_OFFERS.map((offer, index) => (
+          <SpreadsheetRow key={offer.carrier} row={index + 1} offer={offer} />
         ))}
       </div>
       <div className="flex gap-6 border-t border-freight-ink/10 bg-freight-cream px-4 py-3 text-xs font-semibold text-freight-muted">
@@ -282,27 +288,21 @@ function SpreadsheetVisual({ copy }: { copy: Copy }) {
   );
 }
 
-function SpreadsheetRow({ row }: { row: number }) {
-  const cell = "border-b border-freight-ink/10 p-3";
+function SpreadsheetRow({ row, offer }: { row: number; offer: SampleOffer }) {
+  const cell = "border-b border-freight-ink/10 p-3 tabular-nums";
   return (
     <>
       <span className="border-b border-r border-freight-ink/10 bg-freight-cream p-3 text-center text-freight-muted">
         {row}
       </span>
-      <span className={`${cell} border-r`}>
-        <SkeletonBar />
-      </span>
-      <span className={`${cell} border-r`}>
-        <SkeletonBar short />
-      </span>
-      <span className={cell}>
-        <SkeletonBar short />
-      </span>
+      <span className={`${cell} border-r`}>{offer.carrier}</span>
+      <span className={`${cell} border-r`}>{offer.annualPriceDkk}</span>
+      <span className={cell}>{offer.deliveryDays}</span>
     </>
   );
 }
 
-function ComparisonVisual({ copy }: { copy: Copy }) {
+function ComparisonVisual({ copy, locale }: { copy: Copy; locale: Locale }) {
   return (
     <div
       className="rounded-lg bg-freight-night p-6 text-white shadow-freight-dark-card"
@@ -321,35 +321,38 @@ function ComparisonVisual({ copy }: { copy: Copy }) {
         <span className="text-xs text-white/60">{copy.publicOutputBasis}</span>
       </div>
       <div className="divide-y divide-white/15">
-        {[1, 2, 3, 4].map((row) => (
-          <ComparisonRow key={row} row={row} />
+        {SAMPLE_OFFERS.map((offer) => (
+          <ComparisonRow key={offer.carrier} offer={offer} locale={locale} />
         ))}
       </div>
     </div>
   );
 }
 
-function ComparisonRow({ row }: { row: number }) {
+function ComparisonRow({
+  offer,
+  locale,
+}: {
+  offer: SampleOffer;
+  locale: Locale;
+}) {
   return (
     <div
-      className={`flex items-center justify-between gap-4 py-5 ${row === 2 ? "rounded bg-white/15 px-3" : ""}`}
+      className={`flex items-center justify-between gap-4 py-5 text-sm tabular-nums ${offer.best ? "best-row rounded bg-white/15 px-3 font-semibold" : ""}`}
     >
-      <span className="flex min-w-0 flex-1 items-center gap-3">
+      <span className="flex items-center gap-3">
         <span
-          className={`h-2.5 w-2.5 shrink-0 rounded-full ${row === 2 ? "bg-freight-gold" : "bg-white/30"}`}
+          className={`h-2.5 w-2.5 rounded-full ${offer.best ? "bg-freight-gold" : "bg-white/30"}`}
         />
-        <span className="h-2.5 w-2/5 rounded-full bg-white/30" />
+        {offer.carrier}
       </span>
-      <span className="h-2.5 w-1/4 rounded-full bg-white/30" />
+      <span>
+        <CountUp
+          value={offer.annualPriceDkk}
+          format={(value) => formatDkk(value, locale)}
+        />
+      </span>
     </div>
-  );
-}
-
-function SkeletonBar({ short = false }: { short?: boolean }) {
-  return (
-    <span
-      className={`block h-2.5 rounded-full bg-freight-ink/10 ${short ? "w-2/3" : "w-4/5"}`}
-    />
   );
 }
 
